@@ -3,11 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'comune.dart';
+import 'impostazioni.dart';
 import 'main.dart' show HomePage;
-
-// Credenziali di accesso.
-const String usernameCorretto = '1111';
-const String passwordCorretta = 'alpine';
 
 class AccessoPage extends StatefulWidget {
   const AccessoPage({super.key});
@@ -22,6 +19,7 @@ class _AccessoPageState extends State<AccessoPage> {
   final _focusPass = FocusNode();
   bool _errore = false;
   bool _nascosta = true;
+  bool _domandaFatta = false;
 
   @override
   void dispose() {
@@ -31,9 +29,43 @@ class _AccessoPageState extends State<AccessoPage> {
     super.dispose();
   }
 
+  /// Toccando un campo, se l'accesso rapido è attivo, propone i dati salvati.
+  Future<void> _proponiDatiSalvati() async {
+    final imp = Impostazioni.istanza;
+    if (!imp.accessoRapido || _domandaFatta) return;
+    _domandaFatta = true;
+    FocusScope.of(context).unfocus();
+    final si = await showCupertinoDialog<bool>(
+      context: context,
+      builder: (c) => CupertinoAlertDialog(
+        title: const Text('Accesso rapido'),
+        content: const Text('Vuoi effettuare l\'accesso con i dati salvati?'),
+        actions: [
+          CupertinoDialogAction(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('No'),
+          ),
+          CupertinoDialogAction(
+            isDefaultAction: true,
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Accedi'),
+          ),
+        ],
+      ),
+    );
+    if (si == true) {
+      _user.text = imp.username;
+      _pass.text = imp.password;
+      _entra();
+    }
+  }
+
   void _entra() {
-    if (_user.text.trim() == usernameCorretto && _pass.text == passwordCorretta) {
+    final imp = Impostazioni.istanza;
+    if (_user.text.trim() == imp.username && _pass.text == imp.password) {
       HapticFeedback.lightImpact();
+      // Il telefono può proporre di salvare i dati nel suo gestore password.
+      TextInput.finishAutofillContext(shouldSave: true);
       Navigator.of(context).pushReplacement(
         PageRouteBuilder(
           pageBuilder: (_, _, _) => const HomePage(),
@@ -65,12 +97,15 @@ class _AccessoPageState extends State<AccessoPage> {
                 const Text('Accedi per continuare',
                     style: TextStyle(fontSize: 16, color: Color(0xFF6B5D50))),
                 const SizedBox(height: 32),
-                CorniceOro(
+                AutofillGroup(
+                  child: CorniceOro(
                   child: Column(children: [
                     CupertinoTextField(
                       controller: _user,
                       placeholder: 'Username',
-                      keyboardType: TextInputType.number,
+                      keyboardType: TextInputType.text,
+                      autofillHints: const [AutofillHints.username],
+                      onTap: _proponiDatiSalvati,
                       textInputAction: TextInputAction.next,
                       autocorrect: false,
                       padding: const EdgeInsets.all(16),
@@ -88,6 +123,8 @@ class _AccessoPageState extends State<AccessoPage> {
                       focusNode: _focusPass,
                       placeholder: 'Password',
                       obscureText: _nascosta,
+                      autofillHints: const [AutofillHints.password],
+                      onTap: _proponiDatiSalvati,
                       autocorrect: false,
                       enableSuggestions: false,
                       textInputAction: TextInputAction.done,
@@ -110,7 +147,7 @@ class _AccessoPageState extends State<AccessoPage> {
                       onSubmitted: (_) => _entra(),
                     ),
                   ]),
-                ),
+                )),
                 SizedBox(
                   height: 36,
                   child: _errore

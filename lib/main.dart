@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'accesso.dart';
+import 'cambio_turno.dart';
 import 'comune.dart';
+import 'impostazioni.dart';
 import 'musica.dart';
 import 'natale.dart';
 import 'neve.dart';
@@ -17,6 +19,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   // Riprende il timer mensa se era in corso quando l'app è stata chiusa.
+  await Impostazioni.istanza.carica();
   try {
     await Notifiche.inizializza();
     await timerMensa.ripristina();
@@ -90,9 +93,15 @@ class _HomePageState extends State<HomePage> {
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   child: Column(
                     children: [
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: AnimatedBuilder(
+                      Row(children: [
+                        IconButton(
+                          tooltip: 'Impostazioni',
+                          onPressed: () => _apri(const ImpostazioniPage()),
+                          icon: const Icon(CupertinoIcons.gear_alt_fill,
+                              color: marrone, size: 28),
+                        ),
+                        const Spacer(),
+                        AnimatedBuilder(
                           animation: Musica.istanza,
                           builder: (_, _) => IconButton(
                             tooltip: 'Musica',
@@ -105,7 +114,7 @@ class _HomePageState extends State<HomePage> {
                             ),
                           ),
                         ),
-                      ),
+                      ]),
                       const Spacer(flex: 2),
                       const IconaOro(icona: CupertinoIcons.calendar, lato: 80),
                       const SizedBox(height: 14),
@@ -126,10 +135,28 @@ class _HomePageState extends State<HomePage> {
                         onTap: () => _apri(const SceltaSquadraPage()),
                       ),
                       const SizedBox(height: 12),
+                      Row(children: [
+                        Expanded(
+                          child: BottoneOro(
+                            testo: 'Trova un giorno',
+                            icona: CupertinoIcons.search,
+                            onTap: () => _apri(const TrovaGiornoPage()),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: BottoneOro(
+                            testo: 'Cambio turno',
+                            icona: CupertinoIcons.arrow_2_squarepath,
+                            onTap: () => _apri(const CambioTurnoPage()),
+                          ),
+                        ),
+                      ]),
+                      const SizedBox(height: 12),
                       BottoneOro(
-                        testo: 'Trova un giorno',
-                        icona: CupertinoIcons.search,
-                        onTap: () => _apri(const TrovaGiornoPage()),
+                        testo: 'Controlla ore e ferie',
+                        icona: CupertinoIcons.clock,
+                        onTap: _inSviluppo,
                       ),
                       const SizedBox(height: 12),
                       Row(children: [
@@ -145,6 +172,23 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  void _inSviluppo() {
+    showCupertinoDialog(
+      context: context,
+      builder: (c) => CupertinoAlertDialog(
+        title: const Text('🛠  In sviluppo'),
+        content: const Text('La sezione "Ore e ferie" è in sviluppo e arriverà presto.'),
+        actions: [
+          CupertinoDialogAction(
+            isDefaultAction: true,
+            onPressed: () => Navigator.pop(c),
+            child: const Text('OK'),
+          ),
+        ],
       ),
     );
   }
@@ -249,8 +293,8 @@ String etichettaCapsula(String c) {
     case 'C': return 'Centrale';
     case 'R': return 'Riposo';
     case 'RO': return 'RO';
-    case 'S': return 'Libero';
-    case 'D': return 'Libero';
+    case 'S': return 'Riposo';
+    case 'D': return 'Riposo';
     case 'F': return 'Fermata';
     case 'FES': return 'Festivo';
     case 'ExFest': return 'ExFest';
@@ -287,6 +331,19 @@ class CalendarioPage extends StatefulWidget {
 class _CalendarioPageState extends State<CalendarioPage> {
   late final List<String> turni = turniDi(widget.squadra);
   final ScrollController _scroll = ScrollController();
+
+  // ---- colori del tema (chiaro / scuro) ----
+  bool get _scuro => Impostazioni.istanza.temaScuro;
+  Color get _sfondo => _scuro ? Colors.black : Colors.white;
+  Color get _testo => _scuro ? Colors.white : Colors.black;
+  Color get _linea => _scuro ? const Color(0xFF38383A) : const Color(0xFFD1D1D6);
+  Color get _vetro => _scuro ? const Color(0xCC2C2C2E) : const Color(0xE6F2F2F7);
+  Color get _grigio => const Color(0xFF8E8E93);
+  Color _coloreTurno(String c) {
+    final col = coloreIOS(c);
+    // Sul bianco i colori brillanti si leggono meglio un po' più scuri.
+    return _scuro ? col : Color.lerp(col, Colors.black, 0.32)!;
+  }
 
   static const double altezzaTitolo = 64;
   static const double altezzaRiga = 96;
@@ -380,11 +437,11 @@ class _CalendarioPageState extends State<CalendarioPage> {
   }
 
   Widget _capsula(String codice, {String? testo, double fontSize = 13}) {
-    final col = coloreIOS(codice);
+    final col = _coloreTurno(codice);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       decoration: BoxDecoration(
-        color: col.withValues(alpha: 0.22),
+        color: coloreIOS(codice).withValues(alpha: _scuro ? 0.22 : 0.18),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
@@ -404,7 +461,7 @@ class _CalendarioPageState extends State<CalendarioPage> {
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
         child: Material(
-          color: const Color(0xCC2C2C2E),
+          color: _vetro,
           child: InkWell(
             onTap: onTap,
             child: Padding(
@@ -419,11 +476,18 @@ class _CalendarioPageState extends State<CalendarioPage> {
 
   @override
   Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: Impostazioni.istanza,
+      builder: (context, _) => _costruisci(context),
+    );
+  }
+
+  Widget _costruisci(BuildContext context) {
     final oggi = DateTime.now();
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: _scuro ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: Colors.black,
+        backgroundColor: _sfondo,
         body: Stack(
           children: [
             SafeArea(
@@ -437,12 +501,12 @@ class _CalendarioPageState extends State<CalendarioPage> {
                       _pillola(
                         onTap: () => Navigator.of(context).pop(),
                         padding: const EdgeInsets.fromLTRB(10, 10, 18, 10),
-                        child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(CupertinoIcons.chevron_back, color: Colors.white, size: 26),
-                          SizedBox(width: 4),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(CupertinoIcons.chevron_back, color: _testo, size: 26),
+                          const SizedBox(width: 4),
                           Text('2027',
                               style: TextStyle(
-                                  color: Colors.white, fontSize: 21, fontWeight: FontWeight.w500)),
+                                  color: _testo, fontSize: 21, fontWeight: FontWeight.w500)),
                         ]),
                       ),
                       const Spacer(),
@@ -451,15 +515,15 @@ class _CalendarioPageState extends State<CalendarioPage> {
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
                           IconButton(
                             onPressed: _mostraLegenda,
-                            icon: const Icon(CupertinoIcons.list_bullet,
-                                color: Colors.white, size: 24),
+                            icon: Icon(CupertinoIcons.list_bullet,
+                                color: _testo, size: 24),
                           ),
                           IconButton(
                             onPressed: () => Navigator.of(context).push(CupertinoPageRoute(
                                 builder: (_) =>
                                     TrovaGiornoPage(squadraIniziale: widget.squadra))),
-                            icon: const Icon(CupertinoIcons.search,
-                                color: Colors.white, size: 24),
+                            icon: Icon(CupertinoIcons.search,
+                                color: _testo, size: 24),
                           ),
                         ]),
                       ),
@@ -468,18 +532,18 @@ class _CalendarioPageState extends State<CalendarioPage> {
                   // ---- L M M G V S D ----
                   Container(
                     padding: const EdgeInsets.only(top: 4, bottom: 6),
-                    decoration: const BoxDecoration(
-                      border: Border(bottom: BorderSide(color: Color(0xFF38383A), width: 0.6)),
+                    decoration: BoxDecoration(
+                      border: Border(bottom: BorderSide(color: _linea, width: 0.6)),
                     ),
                     child: Row(children: [
                       for (int i = 0; i < 7; i++)
                         Expanded(
                           child: Center(
                             child: Text(giorniBrevi[i],
-                                style: const TextStyle(
+                                style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
-                                    color: Colors.white)),
+                                    color: i >= 5 ? _grigio : _testo)),
                           ),
                         ),
                     ]),
@@ -503,8 +567,8 @@ class _CalendarioPageState extends State<CalendarioPage> {
               child: _pillola(
                 onTap: _oggi,
                 padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 14),
-                child: const Text('Oggi',
-                    style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w500)),
+                child: Text('Oggi',
+                    style: TextStyle(color: _testo, fontSize: 19, fontWeight: FontWeight.w500)),
               ),
             ),
             Positioned(
@@ -513,8 +577,10 @@ class _CalendarioPageState extends State<CalendarioPage> {
               child: _pillola(
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                 child: Text('Squadra ${widget.squadra}',
-                    style: const TextStyle(
-                        color: oroChiaro, fontSize: 17, fontWeight: FontWeight.w600)),
+                    style: TextStyle(
+                        color: _scuro ? oroChiaro : const Color(0xFF8A6A1F),
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600)),
               ),
             ),
           ],
@@ -544,7 +610,7 @@ class _CalendarioPageState extends State<CalendarioPage> {
                     style: TextStyle(
                         fontSize: 34,
                         fontWeight: FontWeight.w800,
-                        color: meseCorrente ? const Color(0xFFFF453A) : Colors.white)),
+                        color: meseCorrente ? const Color(0xFFFF3B30) : _testo)),
               ),
             ),
           ),
@@ -572,8 +638,8 @@ class _CalendarioPageState extends State<CalendarioPage> {
       behavior: HitTestBehavior.opaque,
       onTap: () => _mostraGiorno(d),
       child: Container(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: Color(0xFF38383A), width: 0.6)),
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: _linea, width: 0.6)),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 2),
         child: Column(
@@ -593,8 +659,8 @@ class _CalendarioPageState extends State<CalendarioPage> {
                       color: eOggi
                           ? Colors.white
                           : weekend
-                              ? const Color(0xFF8E8E93)
-                              : Colors.white)),
+                              ? _grigio
+                              : _testo)),
             ),
             const SizedBox(height: 8),
             SizedBox(

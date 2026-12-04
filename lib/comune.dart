@@ -50,9 +50,9 @@ InfoTurno infoTurno(String codice) {
     case 'RO':
       return const InfoTurno('RO', 'Riduzione orario', Color(0xFFDCEFD9), Color(0xFF3F6212));
     case 'S':
-      return const InfoTurno('S', 'Sabato', Color(0xFFFFF6C7), Color(0xFF92400E));
+      return const InfoTurno('S', 'Riposo (sabato)', Color(0xFFFFF6C7), Color(0xFF92400E));
     case 'D':
-      return const InfoTurno('D', 'Domenica', Color(0xFFFFE866), Color(0xFF92400E));
+      return const InfoTurno('D', 'Riposo (domenica)', Color(0xFFFFE866), Color(0xFF92400E));
     case 'F':
       return const InfoTurno('F', 'Fermata (shut-down)', Color(0xFFB7DFB0), Color(0xFF166534));
     case 'FES':
@@ -128,7 +128,7 @@ String frasePosizione(List<String> turni, int i) {
     return '${cap(ordinale(p.numero, femminile: femm))} ${n[0]} (su ${p.totale})';
   }
   if (eStacco(c)) {
-    final extra = c == 'S' ? ' – sabato libero' : c == 'D' ? ' – domenica libera' : '';
+    final extra = c == 'S' ? ' – sabato' : c == 'D' ? ' – domenica' : '';
     return '${cap(ordinale(p.numero))} giorno di riposo (su ${p.totale})$extra';
   }
   if (c == 'F') return '${cap(ordinale(p.numero))} giorno di fermata impianto (su ${p.totale})';
