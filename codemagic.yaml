@@ -1,0 +1,23 @@
+# Compila l'app per iPhone sui Mac di Codemagic e crea Turni2027.ipa
+# (IPA NON firmata: la firmi e la installi poi da Windows con Sideloadly).
+workflows:
+  ios-ipa:
+    name: iPhone IPA (non firmata)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+      xcode: latest
+    scripts:
+      - name: Scarica i pacchetti
+        script: flutter pub get
+      - name: Compila per iPhone
+        script: flutter build ios --release --no-codesign
+      - name: Crea il file IPA
+        script: |
+          rm -rf Payload Turni2027.ipa
+          mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry Turni2027.ipa Payload
+    artifacts:
+      - Turni2027.ipa

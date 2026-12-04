@@ -1,0 +1,25 @@
+name: turni_2027
+description: Calendario turni 2027 per squadra - Bridgestone Bari.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.10.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.6
+  flutter_local_notifications: ^22.3.3
+  timezone: ^0.11.0
+  shared_preferences: ^2.5.3
+  audioplayers: ^6.8.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/audio/
