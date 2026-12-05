@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,6 +10,7 @@ import 'musica.dart';
 import 'natale.dart';
 import 'neve.dart';
 import 'notifiche.dart';
+import 'novita.dart';
 import 'timer_mensa.dart';
 import 'trova_giorno.dart';
 
@@ -84,11 +83,7 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, vincoli) => SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: vincoli.maxHeight),
-              child: IntrinsicHeight(
+        child: SingleChildScrollView(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   child: Column(
@@ -101,21 +96,29 @@ class _HomePageState extends State<HomePage> {
                               color: marrone, size: 28),
                         ),
                         const Spacer(),
-                        AnimatedBuilder(
-                          animation: Musica.istanza,
-                          builder: (_, _) => IconButton(
-                            tooltip: 'Musica',
-                            onPressed: Musica.istanza.cambia,
-                            icon: Icon(
-                              Musica.istanza.attiva
-                                  ? CupertinoIcons.music_note_2
-                                  : CupertinoIcons.speaker_slash_fill,
-                              color: marrone,
+                        Column(mainAxisSize: MainAxisSize.min, children: [
+                          AnimatedBuilder(
+                            animation: Musica.istanza,
+                            builder: (_, _) => IconButton(
+                              tooltip: 'Musica',
+                              onPressed: Musica.istanza.cambia,
+                              icon: Icon(
+                                Musica.istanza.attiva
+                                    ? CupertinoIcons.music_note_2
+                                    : CupertinoIcons.speaker_slash_fill,
+                                color: marrone,
+                              ),
                             ),
                           ),
-                        ),
+                          // Sotto l'audio: novità, correzioni e aggiornamenti
+                          IconButton(
+                            tooltip: 'Novità e aggiornamenti',
+                            onPressed: () => _apri(const NovitaPage()),
+                            icon: const Icon(CupertinoIcons.sparkles, color: marrone),
+                          ),
+                        ]),
                       ]),
-                      const Spacer(flex: 2),
+                      const SizedBox(height: 18),
                       const IconaOro(icona: CupertinoIcons.calendar, lato: 80),
                       const SizedBox(height: 14),
                       const Text('Turni 2027',
@@ -126,7 +129,7 @@ class _HomePageState extends State<HomePage> {
                           style: TextStyle(fontSize: 16, color: Color(0xFF6B5D50))),
                       const SizedBox(height: 20),
                       const ContoNatale(),
-                      const Spacer(flex: 3),
+                      const SizedBox(height: 22),
                       const SizedBox(height: 16),
                       BottoneOro(
                         testo: 'Visualizza calendario',
@@ -168,9 +171,6 @@ class _HomePageState extends State<HomePage> {
                     ],
                   ),
                 ),
-              ),
-            ),
-          ),
         ),
       ),
     );
@@ -337,7 +337,7 @@ class _CalendarioPageState extends State<CalendarioPage> {
   Color get _sfondo => _scuro ? Colors.black : Colors.white;
   Color get _testo => _scuro ? Colors.white : Colors.black;
   Color get _linea => _scuro ? const Color(0xFF38383A) : const Color(0xFFD1D1D6);
-  Color get _vetro => _scuro ? const Color(0xCC2C2C2E) : const Color(0xE6F2F2F7);
+  Color get _vetro => _scuro ? const Color(0xF22C2C2E) : const Color(0xF5F2F2F7);
   Color get _grigio => const Color(0xFF8E8E93);
   Color _coloreTurno(String c) {
     final col = coloreIOS(c);
@@ -456,19 +456,16 @@ class _CalendarioPageState extends State<CalendarioPage> {
 
   // Pulsante "a pillola" in vetro scuro, come in iOS.
   Widget _pillola({required Widget child, VoidCallback? onTap, EdgeInsets? padding}) {
-    return ClipRRect(
+    // Vetro "finto" senza sfocatura: stesso aspetto, molto più leggero.
+    return Material(
+      color: _vetro,
       borderRadius: BorderRadius.circular(28),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-        child: Material(
-          color: _vetro,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: padding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: child,
-            ),
-          ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: padding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: child,
         ),
       ),
     );

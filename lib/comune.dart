@@ -25,7 +25,9 @@ const List<String> nomiGiorni = [
 ];
 
 /// Turni della squadra: un codice per ogni giorno del 2027.
-List<String> turniDi(String squadra) => turni2027[squadra]!.split(' ');
+final Map<String, List<String>> _cacheTurni = {};
+List<String> turniDi(String squadra) =>
+    _cacheTurni.putIfAbsent(squadra, () => turni2027[squadra]!.split(' '));
 
 class InfoTurno {
   final String etichetta; // testo nella casella

@@ -113,25 +113,6 @@ class ImpostazioniPage extends StatelessWidget {
                     CupertinoPageRoute(builder: (_) => const CambiaPasswordPage())),
               ),
             ),
-            const SizedBox(height: 12),
-            CorniceOro(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                child: Row(children: [
-                  const Icon(CupertinoIcons.person_crop_circle_badge_checkmark, color: oro),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Text('Accesso rapido con i dati salvati',
-                        style: TextStyle(fontSize: 16, color: marrone)),
-                  ),
-                  CupertinoSwitch(
-                    value: imp.accessoRapido,
-                    activeTrackColor: const Color(0xFF34C759),
-                    onChanged: (v) => imp.impostaAccessoRapido(v),
-                  ),
-                ]),
-              ),
-            ),
             const SizedBox(height: 24),
             const _Titoletto('TEMA DEL CALENDARIO'),
             CorniceOro(
@@ -280,7 +261,7 @@ class _CambiaPasswordPageState extends State<CambiaPasswordPage> {
     }
     await imp.impostaPassword(_nuova.text);
     if (!mounted) return;
-    await salvaDatiAccesso(context, 'Password cambiata');
+    await chiediSalvataggioPassword(context);
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -373,20 +354,43 @@ class _CambiaPasswordPageState extends State<CambiaPasswordPage> {
 // Salvataggio automatico dei nuovi dati di accesso
 // ---------------------------------------------------------------------------
 
-/// Attiva l'accesso rapido, chiede al telefono di salvare i dati
-/// (Portachiavi su iPhone, Gestore password Google su Android) e avvisa.
-Future<void> salvaDatiAccesso(BuildContext context, String titolo) async {
+/// Dopo il cambio password chiede se salvare i dati di accesso.
+/// Se sì: la prossima volta, toccando un campo di accesso, l'app propone
+/// di entrare con i dati salvati, e il telefono può salvarli nel suo
+/// gestore password (Portachiavi su iPhone, Google su Android).
+Future<void> chiediSalvataggioPassword(BuildContext context) async {
   final imp = Impostazioni.istanza;
-  await imp.impostaAccessoRapido(true);
-  TextInput.finishAutofillContext(shouldSave: true);
-  if (!context.mounted) return;
+  final salva = await showCupertinoDialog<bool>(
+    context: context,
+    builder: (c) => CupertinoAlertDialog(
+      title: const Text('Password cambiata'),
+      content: const Text('Vuoi salvare i dati di accesso?\n'
+          'La prossima volta, toccando un campo di accesso, potrai entrare con i dati salvati.'),
+      actions: [
+        CupertinoDialogAction(
+          onPressed: () => Navigator.pop(c, false),
+          child: const Text('No'),
+        ),
+        CupertinoDialogAction(
+          isDefaultAction: true,
+          onPressed: () => Navigator.pop(c, true),
+          child: const Text('Salva'),
+        ),
+      ],
+    ),
+  );
+  await imp.impostaAccessoRapido(salva == true);
+  if (salva == true) TextInput.finishAutofillContext(shouldSave: true);
+}
+
+/// Messaggio semplice di conferma.
+Future<void> mostraSuccesso(BuildContext context, String titolo, String testo) async {
+  HapticFeedback.lightImpact();
   await showCupertinoDialog<void>(
     context: context,
     builder: (c) => CupertinoAlertDialog(
-      title: Text(titolo),
-      content: Text('Dati di accesso aggiornati e salvati.\n\n'
-          'Username: ${imp.username}\n\n'
-          'La prossima volta, toccando un campo di accesso, potrai entrare con i dati salvati.'),
+      title: Text('✅  $titolo'),
+      content: Text('Cambio eseguito con successo.\n$testo'),
       actions: [
         CupertinoDialogAction(
           isDefaultAction: true,
@@ -412,8 +416,6 @@ class _CambiaUsernamePageState extends State<CambiaUsernamePage> {
   final _vecchio = TextEditingController();
   final _nuovo = TextEditingController();
   final _conferma = TextEditingController();
-  // campo nascosto con la password attuale: serve al gestore password
-  final _pass = TextEditingController(text: Impostazioni.istanza.password);
   String? _errore;
 
   @override
@@ -421,7 +423,6 @@ class _CambiaUsernamePageState extends State<CambiaUsernamePage> {
     _vecchio.dispose();
     _nuovo.dispose();
     _conferma.dispose();
-    _pass.dispose();
     super.dispose();
   }
 
@@ -442,7 +443,7 @@ class _CambiaUsernamePageState extends State<CambiaUsernamePage> {
     }
     await imp.impostaUsername(nuovo);
     if (!mounted) return;
-    await salvaDatiAccesso(context, 'Username cambiato');
+    await mostraSuccesso(context, 'Username cambiato', 'Nuovo username: ${imp.username}');
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -468,21 +469,16 @@ class _CambiaUsernamePageState extends State<CambiaUsernamePage> {
     return Scaffold(
       appBar: barraTortora('Cambia username'),
       body: AutofillGroup(
+        // Cambio username: nessuna proposta di salvataggio dal telefono.
+        onDisposeAction: AutofillContextAction.cancel,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
           children: [
-            Offstage(
-              child: TextField(
-                controller: _pass,
-                obscureText: true,
-                autofillHints: const [AutofillHints.password],
-              ),
-            ),
             CorniceOro(
               child: Column(children: [
                 _campo(_vecchio, 'Vecchio username', const []),
                 const Divider(height: 1, color: Color(0x66C9A23F)),
-                _campo(_nuovo, 'Nuovo username', const [AutofillHints.username]),
+                _campo(_nuovo, 'Nuovo username', const []),
                 const Divider(height: 1, color: Color(0x66C9A23F)),
                 _campo(_conferma, 'Conferma nuovo username', const [],
                     azione: TextInputAction.done),

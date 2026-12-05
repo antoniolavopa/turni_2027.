@@ -78,7 +78,7 @@ class _NevePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final p = Paint();
-    final ombra = Paint()..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.5);
+    final ombra = Paint();
     for (final f in fiocchi) {
       if (f.y < 0) continue;
       // Si dissolve nell'ultimo 40% del suo percorso.
@@ -90,7 +90,7 @@ class _NevePainter extends CustomPainter {
       a = a.clamp(0.0, 1.0) * 0.85;
       final c = Offset(
           (f.x + sin(f.fase) * f.oscillazione) * size.width, f.y * size.height);
-      ombra.color = Colors.black.withValues(alpha: a * 0.18);
+      ombra.color = Colors.black.withValues(alpha: a * 0.10);
       canvas.drawCircle(c + const Offset(0, 0.6), f.r + 0.4, ombra);
       p.color = Colors.white.withValues(alpha: a);
       canvas.drawCircle(c, f.r, p);
