@@ -14,6 +14,11 @@ dependencies:
   timezone: ^0.11.0
   shared_preferences: ^2.5.3
   audioplayers: ^6.8.1
+  file_picker: ^13.5.0
+  syncfusion_flutter_pdf: ^35.1.37
+  syncfusion_flutter_pdfviewer: ^35.1.37
+  path_provider: ^2.1.5
+  home_widget: ^0.10.0
 
 dev_dependencies:
   flutter_test:
@@ -23,3 +28,4 @@ flutter:
   uses-material-design: true
   assets:
     - assets/audio/
+    - assets/fonts/

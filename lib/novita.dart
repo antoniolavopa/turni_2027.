@@ -14,6 +14,32 @@ class Versione {
 }
 
 const List<Versione> storicoVersioni = [
+  Versione('1.11', '7 dicembre 2026', novita: [
+    'Widget per la schermata Home di Android e iPhone',
+    'Widget calendario: misura media con la settimana, misura grande con il mese e la legenda',
+    'Widget mensa: tocca "Avvia" e parte il timer di 30 minuti',
+    'Nuova voce "Widget" nelle impostazioni, con le istruzioni e (su Android) il bottone per aggiungerli',
+    'Menu riorganizzato con la barra in basso: Turni, Ore e paga, Altro',
+    'Riquadro "Oggi" in home con il turno di oggi e di domani',
+    'Mensa e fumata in due riquadri con il tempo che scende quando sono in corso',
+    'Pagina "Ore e paga" con ferie, ROL, conto ore ed ex festività sempre a vista',
+  ], correzioni: [
+    'Profilo al primo accesso non più obbligatorio: puoi scegliere solo la squadra, solo la mansione o saltare',
+  ]),
+  Versione('1.10', '7 dicembre 2026', novita: [
+    'Esamina busta paga crea un PDF di analisi con grafica: riepilogo, dal lordo al netto con frecce, tasse, ore e ferie, tutte le voci spiegate',
+    'Nuova cartella Documenti nelle impostazioni, con i PDF da aprire o eliminare',
+  ], correzioni: [
+    'Lettore busta paga: letta correttamente la riga "Fondi" e l\'ulteriore detrazione (cuneo fiscale)',
+  ]),
+  Versione('1.9', '7 dicembre 2026', novita: [
+    'Profilo nelle impostazioni: mansione (S1E, Krupp, Regolatore, Carrellista) e tua squadra',
+    '"Visualizza calendario" si apre direttamente sulla tua squadra',
+    'Nel calendario tocca "Squadra" per guardare la turnazione delle altre squadre',
+    'Esamina busta paga: legge il PDF e spiega ogni voce',
+    'Ferie, ROL, conto ore ed ex festività salvati nel profilo e in "Ore e ferie"',
+    'Al primo accesso l\'app chiede mansione e squadra se non sono ancora impostate',
+  ]),
   Versione('1.8', '5 dicembre 2026', novita: [
     'Animazione di entrata nella pagina di accesso e passaggio alla home con dissolvenza e zoom',
     'Firma "Designed by Antonio Lavopa" nella pagina di accesso',

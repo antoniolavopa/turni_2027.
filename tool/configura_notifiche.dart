@@ -97,8 +97,8 @@ bool _manifest() {
     stderr.writeln('✗ AndroidManifest.xml non ha il formato atteso');
     return false;
   }
-  s = s.substring(0, iFine) + ricevitori + '    ' + s.substring(iFine);
-  s = s.substring(0, iApp) + permessi.trimLeft() + '    ' + s.substring(iApp);
+  s = '${s.substring(0, iFine)}$ricevitori    ${s.substring(iFine)}';
+  s = '${s.substring(0, iApp)}${permessi.trimLeft()}    ${s.substring(iApp)}';
   f.writeAsStringSync(s);
   stdout.writeln('✓ AndroidManifest.xml aggiornato');
   return true;

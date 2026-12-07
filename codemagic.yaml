@@ -11,6 +11,10 @@ workflows:
     scripts:
       - name: Scarica i pacchetti
         script: flutter pub get
+      - name: Aggiungi i widget iPhone
+        script: |
+          gem list -i xcodeproj > /dev/null || gem install xcodeproj
+          ruby tool/aggiungi_widget_ios.rb
       - name: Compila per iPhone
         script: flutter build ios --release --no-codesign
       - name: Crea il file IPA

@@ -98,7 +98,9 @@ class _AccessoPageState extends State<AccessoPage> with SingleTickerProviderStat
       Navigator.of(context).pushReplacement(
         PageRouteBuilder(
           transitionDuration: const Duration(milliseconds: 650),
-          pageBuilder: (_, _, _) => const HomePage(),
+          // Se mancano squadra o mansione, prima si completa il profilo.
+          pageBuilder: (_, _, _) =>
+              profiloCompleto ? const HomePage() : const ProfiloInizialePage(dopo: HomePage()),
           transitionsBuilder: (_, a, _, child) {
             final c = CurvedAnimation(parent: a, curve: Curves.easeOutCubic);
             return FadeTransition(

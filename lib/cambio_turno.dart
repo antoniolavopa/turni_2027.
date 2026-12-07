@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'comune.dart';
+import 'impostazioni.dart';
 
 /// Cambio turno: scegli la tua squadra e un giorno, e vedi quali squadre
 /// quel giorno sono a riposo, con i 2 giorni prima e i 2 giorni dopo.
@@ -14,7 +15,7 @@ class CambioTurnoPage extends StatefulWidget {
 }
 
 class _CambioTurnoPageState extends State<CambioTurnoPage> {
-  String squadra = 'AS';
+  String squadra = Impostazioni.istanza.squadraProfilo ?? 'AS';
   late int giorno;
   late int mese;
   late final FixedExtentScrollController _ctrlGiorno;

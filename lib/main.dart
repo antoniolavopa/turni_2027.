@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'accesso.dart';
+import 'busta_paga.dart';
 import 'cambio_turno.dart';
 import 'comune.dart';
 import 'impostazioni.dart';
@@ -12,7 +13,9 @@ import 'neve.dart';
 import 'notifiche.dart';
 import 'novita.dart';
 import 'timer_mensa.dart';
+import 'documenti.dart';
 import 'trova_giorno.dart';
+import 'widget_casa.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,6 +28,8 @@ Future<void> main() async {
     await timerFumata.ripristina();
   } catch (_) {}
   runApp(const TurniApp());
+  // Widget della schermata Home: dati aggiornati e tocchi ("Avvia" mensa).
+  WidgetCasa.inizia();
 }
 
 // ---------------------------------------------------------------------------
@@ -59,7 +64,7 @@ class TurniApp extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Schermata iniziale
+// Schermata iniziale: barra in basso con 3 pagine (Turni, Ore e paga, Altro)
 // ---------------------------------------------------------------------------
 
 class HomePage extends StatefulWidget {
@@ -70,141 +75,555 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  int _pagina = 0;
+
   @override
   void initState() {
     super.initState();
     Musica.istanza.avvia();
   }
 
-  void _apri(Widget pagina) =>
-      Navigator.of(context).push(CupertinoPageRoute(builder: (_) => pagina));
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: SingleChildScrollView(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: Column(
-                    children: [
-                      Row(children: [
-                        IconButton(
-                          tooltip: 'Impostazioni',
-                          onPressed: () => _apri(const ImpostazioniPage()),
-                          icon: const Icon(CupertinoIcons.gear_alt_fill,
-                              color: marrone, size: 28),
-                        ),
-                        const Spacer(),
-                        Column(mainAxisSize: MainAxisSize.min, children: [
-                          AnimatedBuilder(
-                            animation: Musica.istanza,
-                            builder: (_, _) => IconButton(
-                              tooltip: 'Musica',
-                              onPressed: Musica.istanza.cambia,
-                              icon: Icon(
-                                Musica.istanza.attiva
-                                    ? CupertinoIcons.music_note_2
-                                    : CupertinoIcons.speaker_slash_fill,
-                                color: marrone,
-                              ),
-                            ),
-                          ),
-                          // Sotto l'audio: novità, correzioni e aggiornamenti
-                          IconButton(
-                            tooltip: 'Novità e aggiornamenti',
-                            onPressed: () => _apri(const NovitaPage()),
-                            icon: const Icon(CupertinoIcons.sparkles, color: marrone),
-                          ),
-                        ]),
-                      ]),
-                      const SizedBox(height: 18),
-                      const IconaOro(icona: CupertinoIcons.calendar, lato: 80),
-                      const SizedBox(height: 14),
-                      const Text('Turni 2027',
-                          style: TextStyle(
-                              fontSize: 32, fontWeight: FontWeight.w800, color: marrone)),
-                      const SizedBox(height: 4),
-                      const Text('Calendari di squadra',
-                          style: TextStyle(fontSize: 16, color: Color(0xFF6B5D50))),
-                      const SizedBox(height: 20),
-                      const ContoNatale(),
-                      const SizedBox(height: 22),
-                      const SizedBox(height: 16),
-                      BottoneOro(
-                        testo: 'Visualizza calendario',
-                        icona: CupertinoIcons.calendar,
-                        principale: true,
-                        onTap: () => _apri(const SceltaSquadraPage()),
-                      ),
-                      const SizedBox(height: 12),
-                      Row(children: [
-                        Expanded(
-                          child: BottoneOro(
-                            testo: 'Trova un giorno',
-                            icona: CupertinoIcons.search,
-                            onTap: () => _apri(const TrovaGiornoPage()),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: BottoneOro(
-                            testo: 'Cambio turno',
-                            icona: CupertinoIcons.arrow_2_squarepath,
-                            onTap: () => _apri(const CambioTurnoPage()),
-                          ),
-                        ),
-                      ]),
-                      const SizedBox(height: 12),
-                      BottoneOro(
-                        testo: 'Controlla ore e ferie',
-                        icona: CupertinoIcons.clock,
-                        onTap: _inSviluppo,
-                      ),
-                      const SizedBox(height: 12),
-                      Row(children: [
-                        Expanded(child: _bottoneTimer(timerMensa, 'Mensa 30′')),
-                        const SizedBox(width: 12),
-                        Expanded(child: _bottoneTimer(timerFumata, 'Fumata 10′')),
-                      ]),
-                      const SizedBox(height: 28),
-                    ],
-                  ),
+        bottom: false,
+        child: IndexedStack(
+          index: _pagina,
+          children: const [_PaginaTurni(), _PaginaOrePaga(), _PaginaAltro()],
+        ),
+      ),
+      bottomNavigationBar: _BarraInBasso(
+        scelta: _pagina,
+        onScegli: (i) {
+          if (i != _pagina) HapticFeedback.selectionClick();
+          setState(() => _pagina = i);
+        },
+      ),
+    );
+  }
+}
+
+void _apriPagina(BuildContext context, Widget pagina) =>
+    Navigator.of(context).push(CupertinoPageRoute(builder: (_) => pagina));
+
+class _BarraInBasso extends StatelessWidget {
+  final int scelta;
+  final ValueChanged<int> onScegli;
+  const _BarraInBasso({required this.scelta, required this.onScegli});
+
+  static const _voci = [
+    (CupertinoIcons.calendar, 'Turni'),
+    (CupertinoIcons.clock_fill, 'Ore e paga'),
+    (CupertinoIcons.sparkles, 'Altro'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: avorio,
+        border: Border(top: BorderSide(color: oro, width: 2)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 58,
+          child: Row(children: [
+            for (var i = 0; i < _voci.length; i++)
+              Expanded(
+                child: InkWell(
+                  onTap: () => onScegli(i),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Icon(_voci[i].$1,
+                        size: 24, color: i == scelta ? const Color(0xFF8A6A1F) : const Color(0xFF8A7D70)),
+                    const SizedBox(height: 3),
+                    Text(_voci[i].$2,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: i == scelta ? FontWeight.w800 : FontWeight.w500,
+                          color: i == scelta ? const Color(0xFF8A6A1F) : const Color(0xFF8A7D70),
+                        )),
+                  ]),
                 ),
+              ),
+          ]),
         ),
       ),
     );
   }
+}
 
-  void _inSviluppo() {
-    showCupertinoDialog(
-      context: context,
-      builder: (c) => CupertinoAlertDialog(
-        title: const Text('🛠  In sviluppo'),
-        content: const Text('La sezione "Ore e ferie" è in sviluppo e arriverà presto.'),
-        actions: [
-          CupertinoDialogAction(
-            isDefaultAction: true,
-            onPressed: () => Navigator.pop(c),
-            child: const Text('OK'),
+// ---- Pagina 1: Turni ------------------------------------------------------
+
+class _PaginaTurni extends StatelessWidget {
+  const _PaginaTurni();
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 22),
+      child: Column(children: [
+        Row(children: [
+          IconButton(
+            tooltip: 'Impostazioni',
+            onPressed: () => _apriPagina(context, const ImpostazioniPage()),
+            icon: const Icon(CupertinoIcons.gear_alt_fill, color: marrone, size: 28),
+          ),
+          const Spacer(),
+          AnimatedBuilder(
+            animation: Musica.istanza,
+            builder: (_, _) => IconButton(
+              tooltip: 'Musica',
+              onPressed: Musica.istanza.cambia,
+              icon: Icon(
+                Musica.istanza.attiva ? CupertinoIcons.music_note_2 : CupertinoIcons.speaker_slash_fill,
+                color: marrone,
+              ),
+            ),
+          ),
+        ]),
+        const IconaOro(icona: CupertinoIcons.calendar, lato: 64),
+        const SizedBox(height: 10),
+        const Text('Turni 2027',
+            style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: marrone)),
+        const SizedBox(height: 2),
+        AnimatedBuilder(
+          animation: Impostazioni.istanza,
+          builder: (_, _) {
+            final imp = Impostazioni.istanza;
+            final parti = [
+              if (imp.squadraProfilo != null) 'Squadra ${imp.squadraProfilo}',
+              if (imp.mansione != null) imp.mansione!,
+            ];
+            return Text(parti.isEmpty ? 'Calendari di squadra' : parti.join(' · '),
+                style: const TextStyle(fontSize: 15, color: Color(0xFF6B5D50)));
+          },
+        ),
+        const SizedBox(height: 14),
+        const ContoNatale(),
+        const SizedBox(height: 14),
+        const _RiquadroOggi(),
+        const SizedBox(height: 12),
+        BottoneOro(
+          testo: 'Visualizza calendario',
+          icona: CupertinoIcons.calendar,
+          principale: true,
+          onTap: () {
+            final sq = Impostazioni.istanza.squadraProfilo;
+            _apriPagina(context, sq != null ? CalendarioPage(squadra: sq) : const SceltaSquadraPage());
+          },
+        ),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(
+            child: _Mattonella(
+              icona: CupertinoIcons.search,
+              testo: 'Trova un giorno',
+              onTap: () => _apriPagina(context, const TrovaGiornoPage()),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: _Mattonella(
+              icona: CupertinoIcons.arrow_2_squarepath,
+              testo: 'Cambio turno',
+              onTap: () => _apriPagina(context, const CambioTurnoPage()),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(child: _RiquadroTimer(timer: timerMensa, nome: 'MENSA')),
+          const SizedBox(width: 12),
+          Expanded(child: _RiquadroTimer(timer: timerFumata, nome: 'FUMATA')),
+        ]),
+        const SizedBox(height: 24),
+      ]),
+    );
+  }
+}
+
+/// Turno di oggi e di domani della squadra del profilo.
+class _RiquadroOggi extends StatelessWidget {
+  const _RiquadroOggi();
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: Impostazioni.istanza,
+      builder: (context, _) {
+        final sq = Impostazioni.istanza.squadraProfilo;
+        final ora = DateTime.now();
+        String titolo = 'OGGI · ${nomiGiorni[ora.weekday - 1].toUpperCase()} ${ora.day} '
+            '${nomiMesi[ora.month - 1].toUpperCase()}';
+        String? codice;
+        String frase;
+        String? sotto;
+        if (sq == null) {
+          frase = 'Scegli la tua squadra nelle impostazioni';
+        } else {
+          final t = turniDi(sq);
+          var i = indiceGiorno(ora);
+          if (i < 0) {
+            // Prima del 2027: mostra il primo giorno del calendario.
+            titolo = '1° GENNAIO 2027 · ${nomiGiorni[DateTime(2027).weekday - 1].toUpperCase()}';
+            i = 0;
+            final mancano = DateTime.utc(2027).difference(DateTime.utc(ora.year, ora.month, ora.day)).inDays;
+            sotto = 'Il calendario 2027 parte tra $mancano ${mancano == 1 ? 'giorno' : 'giorni'}';
+          } else if (i >= t.length) {
+            i = -1;
+          }
+          if (i < 0) {
+            frase = 'Calendario 2027 terminato';
+          } else {
+            codice = t[i];
+            frase = frasePosizione(t, i);
+            if (frase.isEmpty) frase = infoTurno(codice).descrizione;
+            if (sotto == null && i + 1 < t.length) {
+              final d = frasePosizione(t, i + 1);
+              sotto = 'Domani: ${d.isEmpty ? infoTurno(t[i + 1]).descrizione : d}';
+            }
+          }
+        }
+        return CorniceOro(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(titolo,
+                style: const TextStyle(
+                    fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF8A6A1F), letterSpacing: 0.5)),
+            const SizedBox(height: 6),
+            Row(children: [
+              if (codice != null) ...[
+                Container(
+                  constraints: const BoxConstraints(minWidth: 34),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: infoTurno(codice).sfondo,
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(color: infoTurno(codice).testo.withValues(alpha: 0.4)),
+                  ),
+                  child: Text(infoTurno(codice).etichetta,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.w800, color: infoTurno(codice).testo)),
+                ),
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(frase,
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: marrone)),
+                  if (sotto != null)
+                    Text(sotto, style: const TextStyle(fontSize: 12.5, color: Color(0xFF6B5D50))),
+                ]),
+              ),
+            ]),
+          ]),
+        );
+      },
+    );
+  }
+}
+
+class _Mattonella extends StatelessWidget {
+  final IconData icona;
+  final String testo;
+  final VoidCallback onTap;
+  const _Mattonella({required this.icona, required this.testo, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: CorniceOro(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _Quadretto(icona: icona),
+          const SizedBox(height: 8),
+          Text(testo, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: marrone)),
+        ]),
+      ),
+    );
+  }
+}
+
+class _Quadretto extends StatelessWidget {
+  final IconData icona;
+  const _Quadretto({required this.icona});
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 32,
+        height: 32,
+        decoration: BoxDecoration(color: marrone, borderRadius: BorderRadius.circular(9)),
+        child: Icon(icona, size: 18, color: oroChiaro),
+      );
+}
+
+/// Riquadro scuro della mensa / fumata: mostra il tempo, che scende quando è in corso.
+class _RiquadroTimer extends StatelessWidget {
+  final TimerPausa timer;
+  final String nome;
+  const _RiquadroTimer({required this.timer, required this.nome});
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: timer,
+      builder: (context, _) {
+        final colori = timer.attivo
+            ? (timer.quasiFinito
+                ? const [Color(0xFFC0392B), Color(0xFF8E1F14)]
+                : const [Color(0xFF3C9A63), Color(0xFF256B43)])
+            : const [Color(0xFF5C4A3A), Color(0xFF3F3328)];
+        return GestureDetector(
+          onTap: () => _apriPagina(context, TimerPage(timer: timer)),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                  colors: colori, begin: Alignment.topCenter, end: Alignment.bottomCenter),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: oro, width: 2),
+            ),
+            child: Column(children: [
+              Text(timer.attivo ? '$nome · IN CORSO' : nome,
+                  style: const TextStyle(
+                      fontSize: 11.5, fontWeight: FontWeight.w800, color: oroChiaro, letterSpacing: 0.4)),
+              const SizedBox(height: 2),
+              Text(formatta(timer.rimanente),
+                  style: const TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w800,
+                      color: avorio,
+                      fontFeatures: [FontFeature.tabularFigures()])),
+            ]),
+          ),
+        );
+      },
+    );
+  }
+}
+
+// ---- Pagina 2: Ore e paga -------------------------------------------------
+
+class _PaginaOrePaga extends StatelessWidget {
+  const _PaginaOrePaga();
+
+  @override
+  Widget build(BuildContext context) {
+    final imp = Impostazioni.istanza;
+    return AnimatedBuilder(
+      animation: imp,
+      builder: (context, _) => ListView(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 30),
+        children: [
+          const _TitoloPagina('Ore e paga'),
+          if (imp.haSaldi)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+              child: Text('Dalla busta di ${nomePeriodo(imp.saldiPeriodo)}',
+                  style: const TextStyle(fontSize: 13, color: Color(0xFF6B5D50))),
+            ),
+          if (!imp.haSaldi)
+            const CorniceOro(
+              padding: EdgeInsets.all(14),
+              child: Text(
+                  'Nessun saldo salvato: usa "Esamina busta paga" e ferie, ROL, conto ore '
+                  'ed ex festività compariranno qui.',
+                  style: TextStyle(fontSize: 14, color: marrone, height: 1.4)),
+            )
+          else
+            GestureDetector(
+              onTap: () => _apriPagina(context, const OreFeriePage()),
+              child: Column(children: [
+                Row(children: [
+                  Expanded(child: _Saldo(lettera: 'F', nome: 'Ferie', valore: imp.saldoFerie)),
+                  const SizedBox(width: 12),
+                  Expanded(child: _Saldo(lettera: 'R', nome: 'ROL', valore: imp.saldoRol)),
+                ]),
+                const SizedBox(height: 12),
+                Row(children: [
+                  Expanded(child: _Saldo(lettera: 'C', nome: 'Conto ore', valore: imp.saldoContoOre)),
+                  const SizedBox(width: 12),
+                  Expanded(child: _Saldo(lettera: 'X', nome: 'Ex festività', valore: imp.saldoExFest)),
+                ]),
+              ]),
+            ),
+          const _Sezione('BUSTA PAGA'),
+          CorniceOro(
+            child: Column(children: [
+              _Voce(
+                icona: CupertinoIcons.doc_text_search,
+                testo: 'Esamina busta paga',
+                onTap: () => _apriPagina(context, const BustaPagaPage()),
+              ),
+              const _Separatore(),
+              ValueListenableBuilder<int>(
+                valueListenable: Documenti.cambiamenti,
+                builder: (context, _, _) => FutureBuilder(
+                  future: Documenti.elenco(),
+                  builder: (context, snap) => _Voce(
+                    icona: CupertinoIcons.folder_fill,
+                    testo: 'Documenti',
+                    valore: '${snap.data?.length ?? ''}',
+                    onTap: () => _apriPagina(context, const DocumentiPage()),
+                  ),
+                ),
+              ),
+              const _Separatore(),
+              _Voce(
+                icona: CupertinoIcons.info_circle_fill,
+                testo: 'Cosa significano le ore',
+                onTap: () => _apriPagina(context, const OreFeriePage()),
+              ),
+            ]),
           ),
         ],
       ),
     );
   }
+}
 
-  Widget _bottoneTimer(TimerPausa t, String etichetta) {
-    return AnimatedBuilder(
-      animation: t,
-      builder: (context, _) => BottoneOro(
-        testo: t.attivo ? '${t.emoji} ${formatta(t.rimanente)}' : '${t.emoji} $etichetta',
-        colore: t.attivo
-            ? (t.quasiFinito ? const Color(0xFFB3261E) : const Color(0xFF2E7D4F))
-            : null,
-        onTap: () => _apri(TimerPage(timer: t)),
-      ),
+class _Saldo extends StatelessWidget {
+  final String lettera;
+  final String nome;
+  final double? valore;
+  const _Saldo({required this.lettera, required this.nome, required this.valore});
+
+  @override
+  Widget build(BuildContext context) {
+    final negativo = (valore ?? 0) < 0;
+    return CorniceOro(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(
+          width: 30,
+          height: 30,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: marrone, borderRadius: BorderRadius.circular(8)),
+          child: Text(lettera,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: oroChiaro)),
+        ),
+        const SizedBox(height: 8),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(formattaOre(valore),
+              style: TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.w800,
+                  color: negativo ? const Color(0xFFB3261E) : marrone)),
+        ),
+        Text(nome, style: const TextStyle(fontSize: 12.5, color: Color(0xFF6B5D50))),
+      ]),
     );
   }
+}
+
+// ---- Pagina 3: Altro ------------------------------------------------------
+
+class _PaginaAltro extends StatelessWidget {
+  const _PaginaAltro();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 30),
+      children: [
+        const _TitoloPagina('Altro'),
+        CorniceOro(
+          child: Column(children: [
+            _Voce(
+              icona: CupertinoIcons.sparkles,
+              testo: 'Novità e aggiornamenti',
+              onTap: () => _apriPagina(context, const NovitaPage()),
+            ),
+            const _Separatore(),
+            _Voce(
+              icona: CupertinoIcons.square_grid_2x2_fill,
+              testo: 'Widget',
+              onTap: () => _apriPagina(context, const WidgetPage()),
+            ),
+            const _Separatore(),
+            _Voce(
+              icona: CupertinoIcons.gear_alt_fill,
+              testo: 'Impostazioni',
+              onTap: () => _apriPagina(context, const ImpostazioniPage()),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 28),
+        const Center(
+          child: Text('Designed by Antonio Lavopa',
+              style: TextStyle(fontSize: 13, color: Color(0xFF8A6A1F), fontWeight: FontWeight.w600)),
+        ),
+      ],
+    );
+  }
+}
+
+// ---- Pezzi comuni delle pagine --------------------------------------------
+
+class _TitoloPagina extends StatelessWidget {
+  final String testo;
+  const _TitoloPagina(this.testo);
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 8, 4, 12),
+        child: Text(testo,
+            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: marrone)),
+      );
+}
+
+class _Sezione extends StatelessWidget {
+  final String testo;
+  const _Sezione(this.testo);
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(6, 22, 6, 8),
+        child: Text(testo,
+            style: const TextStyle(
+                fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF6B5D50), letterSpacing: 0.6)),
+      );
+}
+
+class _Separatore extends StatelessWidget {
+  const _Separatore();
+  @override
+  Widget build(BuildContext context) =>
+      const Divider(height: 1, indent: 56, color: Color(0x66C9A23F));
+}
+
+class _Voce extends StatelessWidget {
+  final IconData icona;
+  final String testo;
+  final String? valore;
+  final VoidCallback onTap;
+  const _Voce({required this.icona, required this.testo, this.valore, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            child: Row(children: [
+              _Quadretto(icona: icona),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(testo,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: marrone)),
+              ),
+              if (valore != null && valore!.isNotEmpty)
+                Text(valore!, style: const TextStyle(fontSize: 15, color: Color(0xFF8A6A1F))),
+              const SizedBox(width: 4),
+              const Icon(CupertinoIcons.chevron_forward, color: Color(0xFF8A7D70), size: 18),
+            ]),
+          ),
+        ),
+      );
 }
 
 // ---------------------------------------------------------------------------
@@ -329,7 +748,37 @@ class CalendarioPage extends StatefulWidget {
 }
 
 class _CalendarioPageState extends State<CalendarioPage> {
-  late final List<String> turni = turniDi(widget.squadra);
+  late String squadra = widget.squadra;
+  late List<String> turni = turniDi(squadra);
+
+  /// Cambia la squadra mostrata (solo per guardare, il profilo non cambia).
+  void _scegliSquadra() {
+    final mia = Impostazioni.istanza.squadraProfilo;
+    showCupertinoModalPopup(
+      context: context,
+      builder: (ctx) => CupertinoActionSheet(
+        title: const Text('Guarda la turnazione di'),
+        actions: [
+          for (final s in [...squadreTreTurni, ...squadreDueTurni, ...squadreCentrale])
+            CupertinoActionSheetAction(
+              isDefaultAction: s == squadra,
+              onPressed: () {
+                Navigator.pop(ctx);
+                setState(() {
+                  squadra = s;
+                  turni = turniDi(s);
+                });
+              },
+              child: Text(s == mia ? '$s  ★ la tua' : s),
+            ),
+        ],
+        cancelButton: CupertinoActionSheetAction(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('Annulla'),
+        ),
+      ),
+    );
+  }
   final ScrollController _scroll = ScrollController();
 
   // ---- colori del tema (chiaro / scuro) ----
@@ -397,7 +846,7 @@ class _CalendarioPageState extends State<CalendarioPage> {
       context: context,
       builder: (ctx) => CupertinoActionSheet(
         title: Text(
-            '${nomiGiorni[d.weekday - 1]} ${d.day} ${nomiMesi[d.month - 1]} ${d.year} · ${widget.squadra}',
+            '${nomiGiorni[d.weekday - 1]} ${d.day} ${nomiMesi[d.month - 1]} ${d.year} · $squadra',
             style: const TextStyle(fontSize: 14)),
         message: Column(children: [
           Text(titolo,
@@ -518,7 +967,7 @@ class _CalendarioPageState extends State<CalendarioPage> {
                           IconButton(
                             onPressed: () => Navigator.of(context).push(CupertinoPageRoute(
                                 builder: (_) =>
-                                    TrovaGiornoPage(squadraIniziale: widget.squadra))),
+                                    TrovaGiornoPage(squadraIniziale: squadra))),
                             icon: Icon(CupertinoIcons.search,
                                 color: _testo, size: 24),
                           ),
@@ -572,12 +1021,18 @@ class _CalendarioPageState extends State<CalendarioPage> {
               right: 24,
               bottom: 30,
               child: _pillola(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                child: Text('Squadra ${widget.squadra}',
-                    style: TextStyle(
-                        color: _scuro ? oroChiaro : const Color(0xFF8A6A1F),
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600)),
+                onTap: _scegliSquadra,
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text('Squadra $squadra',
+                      style: TextStyle(
+                          color: _scuro ? oroChiaro : const Color(0xFF8A6A1F),
+                          fontSize: 17,
+                          fontWeight: FontWeight.w600)),
+                  const SizedBox(width: 6),
+                  Icon(CupertinoIcons.chevron_up_chevron_down,
+                      size: 16, color: _scuro ? oroChiaro : const Color(0xFF8A6A1F)),
+                ]),
               ),
             ),
           ],

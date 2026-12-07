@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_desc_settimana">La tua settimana di turni</string>
+    <string name="widget_desc_mese">Il mese con i turni della tua squadra</string>
+    <string name="widget_desc_mensa">Avvia il timer della mensa (30 minuti)</string>
+</resources>

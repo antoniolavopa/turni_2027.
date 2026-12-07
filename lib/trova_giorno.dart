@@ -3,17 +3,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'comune.dart';
+import 'impostazioni.dart';
 
 class TrovaGiornoPage extends StatefulWidget {
-  final String squadraIniziale;
-  const TrovaGiornoPage({super.key, this.squadraIniziale = 'AS'});
+  final String? squadraIniziale;
+  const TrovaGiornoPage({super.key, this.squadraIniziale});
 
   @override
   State<TrovaGiornoPage> createState() => _TrovaGiornoPageState();
 }
 
 class _TrovaGiornoPageState extends State<TrovaGiornoPage> {
-  late String squadra = widget.squadraIniziale;
+  late String squadra =
+      widget.squadraIniziale ?? Impostazioni.istanza.squadraProfilo ?? 'AS';
   late int giorno;
   late int mese; // 1..12
   late final FixedExtentScrollController _ctrlGiorno;
