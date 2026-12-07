@@ -25,3 +25,23 @@ workflows:
           zip -qry Turni2027.ipa Payload
     artifacts:
       - Turni2027.ipa
+
+  # Compila l'APK Android sui computer di Codemagic (utile se dal PC
+  # Gradle non riesce a scaricare i pacchetti).
+  android-apk:
+    name: Android APK
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+    scripts:
+      - name: Scarica i pacchetti
+        script: flutter pub get
+      - name: Aggiungi i widget Android
+        script: dart run tool/configura_widget.dart
+      - name: Compila per Android
+        script: flutter build apk --release
+      - name: Rinomina l'APK
+        script: cp build/app/outputs/flutter-apk/app-release.apk Turni2027.apk
+    artifacts:
+      - Turni2027.apk

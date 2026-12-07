@@ -25,6 +25,8 @@ const List<Versione> storicoVersioni = [
     'Pagina "Ore e paga" con ferie, ROL, conto ore ed ex festività sempre a vista',
   ], correzioni: [
     'Profilo al primo accesso non più obbligatorio: puoi scegliere solo la squadra, solo la mansione o saltare',
+    'Home: tolto il riquadro "Oggi", restano il conto per Natale e "Visualizza calendario"',
+    'Busta paga: il PDF di analisi viene salvato in Documenti anche se manca il font; se non riesce, l\'app mostra il motivo',
   ]),
   Versione('1.10', '7 dicembre 2026', novita: [
     'Esamina busta paga crea un PDF di analisi con grafica: riepilogo, dal lordo al netto con frecce, tasse, ore e ferie, tutte le voci spiegate',

@@ -69,7 +69,12 @@ class _Disegno {
   _Disegno(this.doc, this.fontR, this.fontB, this.titoloBreve, this.etichettaProfilo);
 
   PdfFont f(double size, {bool bold = false}) => _cache.putIfAbsent(
-      '${bold ? 'B' : 'R'}$size', () => PdfTrueTypeFont(bold ? fontB : fontR, size));
+      '${bold ? 'B' : 'R'}$size',
+      () => (bold ? fontB : fontR).isEmpty
+          // font DejaVu non trovato: uso un font standard del PDF
+          ? PdfStandardFont(PdfFontFamily.helvetica, size,
+              style: bold ? PdfFontStyle.bold : PdfFontStyle.regular)
+          : PdfTrueTypeFont(bold ? fontB : fontR, size));
 
   void nuovaPagina() {
     pagina = doc.pages.add();
@@ -178,8 +183,16 @@ class _Disegno {
 
 /// Crea il PDF dell'analisi. [squadra] e [mansione] vengono dal profilo.
 Future<List<int>> creaPdfBustaPaga(BustaPaga b, {String? squadra, String? mansione}) async {
-  final fontR = (await rootBundle.load('assets/fonts/DejaVuSans.ttf')).buffer.asUint8List();
-  final fontB = (await rootBundle.load('assets/fonts/DejaVuSans-Bold.ttf')).buffer.asUint8List();
+  Future<List<int>> carica(String percorso) async {
+    try {
+      return (await rootBundle.load(percorso)).buffer.asUint8List();
+    } catch (_) {
+      return const <int>[];
+    }
+  }
+
+  final fontR = await carica('assets/fonts/DejaVuSans.ttf');
+  final fontB = await carica('assets/fonts/DejaVuSans-Bold.ttf');
 
   final doc = PdfDocument();
   doc.pageSettings.size = PdfPageSize.a4;

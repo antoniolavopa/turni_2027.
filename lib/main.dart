@@ -203,8 +203,6 @@ class _PaginaTurni extends StatelessWidget {
         const SizedBox(height: 14),
         const ContoNatale(),
         const SizedBox(height: 14),
-        const _RiquadroOggi(),
-        const SizedBox(height: 12),
         BottoneOro(
           testo: 'Visualizza calendario',
           icona: CupertinoIcons.calendar,
@@ -240,88 +238,6 @@ class _PaginaTurni extends StatelessWidget {
         ]),
         const SizedBox(height: 24),
       ]),
-    );
-  }
-}
-
-/// Turno di oggi e di domani della squadra del profilo.
-class _RiquadroOggi extends StatelessWidget {
-  const _RiquadroOggi();
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: Impostazioni.istanza,
-      builder: (context, _) {
-        final sq = Impostazioni.istanza.squadraProfilo;
-        final ora = DateTime.now();
-        String titolo = 'OGGI · ${nomiGiorni[ora.weekday - 1].toUpperCase()} ${ora.day} '
-            '${nomiMesi[ora.month - 1].toUpperCase()}';
-        String? codice;
-        String frase;
-        String? sotto;
-        if (sq == null) {
-          frase = 'Scegli la tua squadra nelle impostazioni';
-        } else {
-          final t = turniDi(sq);
-          var i = indiceGiorno(ora);
-          if (i < 0) {
-            // Prima del 2027: mostra il primo giorno del calendario.
-            titolo = '1° GENNAIO 2027 · ${nomiGiorni[DateTime(2027).weekday - 1].toUpperCase()}';
-            i = 0;
-            final mancano = DateTime.utc(2027).difference(DateTime.utc(ora.year, ora.month, ora.day)).inDays;
-            sotto = 'Il calendario 2027 parte tra $mancano ${mancano == 1 ? 'giorno' : 'giorni'}';
-          } else if (i >= t.length) {
-            i = -1;
-          }
-          if (i < 0) {
-            frase = 'Calendario 2027 terminato';
-          } else {
-            codice = t[i];
-            frase = frasePosizione(t, i);
-            if (frase.isEmpty) frase = infoTurno(codice).descrizione;
-            if (sotto == null && i + 1 < t.length) {
-              final d = frasePosizione(t, i + 1);
-              sotto = 'Domani: ${d.isEmpty ? infoTurno(t[i + 1]).descrizione : d}';
-            }
-          }
-        }
-        return CorniceOro(
-          padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(titolo,
-                style: const TextStyle(
-                    fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF8A6A1F), letterSpacing: 0.5)),
-            const SizedBox(height: 6),
-            Row(children: [
-              if (codice != null) ...[
-                Container(
-                  constraints: const BoxConstraints(minWidth: 34),
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: infoTurno(codice).sfondo,
-                    borderRadius: BorderRadius.circular(9),
-                    border: Border.all(color: infoTurno(codice).testo.withValues(alpha: 0.4)),
-                  ),
-                  child: Text(infoTurno(codice).etichetta,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.w800, color: infoTurno(codice).testo)),
-                ),
-                const SizedBox(width: 12),
-              ],
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(frase,
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: marrone)),
-                  if (sotto != null)
-                    Text(sotto, style: const TextStyle(fontSize: 12.5, color: Color(0xFF6B5D50))),
-                ]),
-              ),
-            ]),
-          ]),
-        );
-      },
     );
   }
 }

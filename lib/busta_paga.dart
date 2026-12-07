@@ -337,6 +337,7 @@ class BustaPagaPage extends StatefulWidget {
 class _BustaPagaPageState extends State<BustaPagaPage> {
   BustaPaga? busta;
   File? pdf; // analisi creata
+  String? erronePdf; // perché il PDF non è stato creato
   bool caricamento = false;
   String? errore;
 
@@ -372,17 +373,28 @@ class _BustaPagaPageState extends State<BustaPagaPage> {
       // crea il PDF di analisi e lo salva in Documenti
       final imp = Impostazioni.istanza;
       File? creato;
+      String? motivo;
       try {
         final bytesPdf =
             await creaPdfBustaPaga(b, squadra: imp.squadraProfilo, mansione: imp.mansione);
-        creato = await Documenti.salva('Busta paga ${nomeMeseBusta(b.periodo)}', bytesPdf);
-      } catch (_) {
+        // niente caratteri vietati nei nomi dei file (es. "/")
+        final nome = 'Busta paga ${nomeMeseBusta(b.periodo)}'
+            .replaceAll(RegExp(r'[\\/:*?"<>|]'), '-')
+            .trim();
+        creato = await Documenti.salva(nome, bytesPdf);
+        if (!await creato.exists()) {
+          motivo = 'il file non risulta salvato';
+          creato = null;
+        }
+      } catch (e) {
         creato = null;
+        motivo = e.toString();
       }
       HapticFeedback.lightImpact();
       setState(() {
         busta = b;
         pdf = creato;
+        erronePdf = motivo;
         caricamento = false;
       });
     } catch (e) {
@@ -499,8 +511,10 @@ class _BustaPagaPageState extends State<BustaPagaPage> {
           ]),
         )
       else
-        const Text('Non è stato possibile creare il PDF di analisi. Riprova.',
-            style: TextStyle(fontSize: 14, color: Color(0xFFB3261E))),
+        Text(
+            'Non è stato possibile creare il PDF di analisi. Riprova.'
+            '${erronePdf == null ? '' : '\nDettaglio (mandalo a chi sviluppa l\'app): $erronePdf'}',
+            style: const TextStyle(fontSize: 14, color: Color(0xFFB3261E))),
       const SizedBox(height: 12),
       if (pdf != null)
         Padding(
