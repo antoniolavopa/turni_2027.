@@ -33,6 +33,66 @@ struct SceltaSquadraIntent: WidgetConfigurationIntent {
 struct VoceCalendario: TimelineEntry {
     let date: Date
     let squadra: String
+    var spostSettimana = 0
+    var spostMese = 0
+}
+
+// ---- Frecce ‹ › : settimane / mesi spostati rispetto a oggi ----
+// Il valore resta salvato solo per la giornata: a mezzanotte si torna a oggi.
+
+enum Spostamento {
+    static let settimana = "settimana"
+    static let mese = "mese"
+
+    static func valore(_ tipo: String, oggi: Int) -> Int {
+        let d = UserDefaults.standard
+        guard d.object(forKey: "giorno_\(tipo)") as? Int == oggi else { return 0 }
+        return d.integer(forKey: "spost_\(tipo)")
+    }
+
+    static func lunediRiferimento(_ oggi: Int) -> Int {
+        let rif = Turni.riferimento(oggi)
+        return rif - Turni.giornoSettimana(rif)
+    }
+
+    static func limiti(_ tipo: String, oggi: Int) -> (Int, Int) {
+        if tipo == mese {
+            let m = Turni.data(Turni.riferimento(oggi)).mese
+            return (1 - m, 12 - m)
+        }
+        let l0 = lunediRiferimento(oggi)
+        let primoLun = 0 - Turni.giornoSettimana(0)
+        let ultimo = Turni.giorni - 1
+        let ultimoLun = ultimo - Turni.giornoSettimana(ultimo)
+        return ((primoLun - l0) / 7, (ultimoLun - l0) / 7)
+    }
+
+    static func sposta(_ tipo: String, passo: Int) {
+        let oggi = Turni.numero(Date())
+        let (minimo, massimo) = limiti(tipo, oggi: oggi)
+        let nuovo = passo == 0 ? 0 : min(max(valore(tipo, oggi: oggi) + passo, minimo), massimo)
+        UserDefaults.standard.set(nuovo, forKey: "spost_\(tipo)")
+        UserDefaults.standard.set(oggi, forKey: "giorno_\(tipo)")
+    }
+}
+
+struct CambiaPeriodoIntent: AppIntent {
+    static let title: LocalizedStringResource = "Cambia periodo"
+    static let isDiscoverable = false
+
+    @Parameter(title: "Tipo") var tipo: String
+    @Parameter(title: "Passo") var passo: Int
+
+    init() {}
+    init(tipo: String, passo: Int) {
+        self.tipo = tipo
+        self.passo = passo
+    }
+
+    func perform() async throws -> some IntentResult {
+        Spostamento.sposta(tipo, passo: passo)
+        return .result()
+    }
 }
 
 struct ProviderCalendario: AppIntentTimelineProvider {
@@ -48,8 +108,11 @@ struct ProviderCalendario: AppIntentTimelineProvider {
         let sq = configuration.squadra.rawValue
         let cal = Calendar.current
         let inizio = cal.startOfDay(for: .now)
-        var voci = [VoceCalendario(date: .now, squadra: sq)]
-        // Una voce per ogni mezzanotte della prossima settimana.
+        let oggi = Turni.numero(Date())
+        var voci = [VoceCalendario(date: .now, squadra: sq,
+                                   spostSettimana: Spostamento.valore(Spostamento.settimana, oggi: oggi),
+                                   spostMese: Spostamento.valore(Spostamento.mese, oggi: oggi))]
+        // Una voce per ogni mezzanotte della prossima settimana (si torna a oggi).
         for k in 1...7 {
             if let d = cal.date(byAdding: .day, value: k, to: inizio) {
                 voci.append(VoceCalendario(date: d, squadra: sq))
@@ -98,20 +161,82 @@ struct VistaCalendario: View {
         let t = Turni.codici(voce.squadra)
         let oggi = Turni.numero(voce.date)
         if famiglia == .systemLarge {
-            VistaMese(squadra: voce.squadra, t: t, oggi: oggi)
+            VistaMese(squadra: voce.squadra, t: t, oggi: oggi, spost: voce.spostMese)
         } else {
-            VistaSettimana(squadra: voce.squadra, t: t, oggi: oggi)
+            VistaSettimana(squadra: voce.squadra, t: t, oggi: oggi, spost: voce.spostSettimana)
         }
+    }
+}
+
+/// ‹ Titolo › (↺ Oggi) ............ Squadra XX
+struct Intestazione: View {
+    let titolo: String
+    let dimensione: CGFloat
+    let squadra: String
+    let tipo: String
+    let spost: Int
+    let minimo: Int
+    let massimo: Int
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Freccia(simbolo: "chevron.left", attiva: spost > minimo, intent: CambiaPeriodoIntent(tipo: tipo, passo: -1))
+            Text(titolo)
+                .font(.system(size: dimensione, weight: .bold))
+                .foregroundStyle(Color.marrone)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Freccia(simbolo: "chevron.right", attiva: spost < massimo, intent: CambiaPeriodoIntent(tipo: tipo, passo: 1))
+            if spost != 0 {
+                Button(intent: CambiaPeriodoIntent(tipo: tipo, passo: 0)) {
+                    Text("↺ Oggi")
+                        .font(.system(size: 10, weight: .heavy))
+                        .foregroundStyle(Color.avorio)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(Capsule().fill(Color.marrone))
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer(minLength: 4)
+            Text("Squadra \(squadra)")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(Color.oroScuro)
+                .lineLimit(1)
+        }
+    }
+}
+
+struct Freccia: View {
+    let simbolo: String
+    let attiva: Bool
+    let intent: CambiaPeriodoIntent
+
+    var body: some View {
+        Button(intent: intent) {
+            Image(systemName: simbolo)
+                .font(.system(size: 12, weight: .black))
+                .foregroundStyle(Color.marrone)
+                .frame(width: 24, height: 24)
+                .background(Circle().fill(LinearGradient(colors: [Color.oroChiaro, Color.oro],
+                                                         startPoint: .top, endPoint: .bottom)))
+        }
+        .buttonStyle(.plain)
+        .opacity(attiva ? 1 : 0)
+        .disabled(!attiva)
     }
 }
 
 struct Capsula: View {
     let codice: String
     var body: some View {
-        Text(Turni.etichetta(codice))
-            .font(.system(size: 12, weight: .bold))
+        Text(Turni.nomeCella(codice))
+            .font(.system(size: 10, weight: .bold))
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
             .foregroundStyle(Turni.testo(codice))
             .frame(maxWidth: .infinity, minHeight: 22, maxHeight: 22)
+            .padding(.horizontal, 1)
             .background(RoundedRectangle(cornerRadius: 7).fill(Turni.sfondo(codice)))
             .overlay(RoundedRectangle(cornerRadius: 7).stroke(Turni.testo(codice).opacity(0.4), lineWidth: 1))
     }
@@ -135,21 +260,19 @@ struct VistaSettimana: View {
     let squadra: String
     let t: [String]
     let oggi: Int
+    let spost: Int
 
     var body: some View {
-        let rif = Turni.riferimento(oggi)
-        let lunedi = rif - Turni.giornoSettimana(rif)
+        let limiti = Spostamento.limiti(Spostamento.settimana, oggi: oggi)
+        let lunedi = Spostamento.lunediRiferimento(oggi) + 7 * spost
         let a = Turni.data(lunedi)
         let b = Turni.data(lunedi + 6)
         let periodo = a.mese == b.mese
             ? "\(a.giorno) – \(b.giorno) \(Turni.mesiBrevi[b.mese - 1])"
             : "\(a.giorno) \(Turni.mesiBrevi[a.mese - 1]) – \(b.giorno) \(Turni.mesiBrevi[b.mese - 1])"
         VStack(spacing: 6) {
-            HStack {
-                Text("Squadra \(squadra)").font(.system(size: 15, weight: .bold)).foregroundStyle(Color.marrone)
-                Spacer()
-                Text(periodo).font(.system(size: 12, weight: .bold)).foregroundStyle(Color.oroScuro)
-            }
+            Intestazione(titolo: periodo, dimensione: 14, squadra: squadra, tipo: Spostamento.settimana,
+                         spost: spost, minimo: limiti.0, massimo: limiti.1)
             HStack(spacing: 4) {
                 ForEach(0..<7, id: \.self) { k in
                     let n = lunedi + k
@@ -167,7 +290,7 @@ struct VistaSettimana: View {
                     .frame(maxWidth: .infinity)
                 }
             }
-            Text(Turni.rigaOggi(t, oggi: oggi))
+            Text(spost == 0 ? Turni.rigaOggi(t, oggi: oggi) : "Tocca ↺ Oggi per tornare a questa settimana")
                 .font(.system(size: 12))
                 .foregroundStyle(Color.marrone)
                 .lineLimit(1)
@@ -180,23 +303,22 @@ struct VistaMese: View {
     let squadra: String
     let t: [String]
     let oggi: Int
+    let spost: Int
 
     var body: some View {
-        let rif = Turni.data(Turni.riferimento(oggi))
-        let primo = Turni.numero(anno: rif.anno, mese: rif.mese, giorno: 1)
-        let giorniMese = Turni.numero(anno: rif.mese == 12 ? rif.anno + 1 : rif.anno,
-                                      mese: rif.mese == 12 ? 1 : rif.mese + 1, giorno: 1) - primo
+        let limiti = Spostamento.limiti(Spostamento.mese, oggi: oggi)
+        let anno = 2027
+        let mese = Turni.data(Turni.riferimento(oggi)).mese + spost
+        let primo = Turni.numero(anno: anno, mese: mese, giorno: 1)
+        let giorniMese = Turni.numero(anno: mese == 12 ? anno + 1 : anno,
+                                      mese: mese == 12 ? 1 : mese + 1, giorno: 1) - primo
         let scarto = Turni.giornoSettimana(primo)
         let righe = (scarto + giorniMese + 6) / 7
         let ok = t.count >= Turni.giorni
 
         VStack(spacing: 4) {
-            HStack {
-                Text("\(Turni.mesi[rif.mese - 1]) \(String(rif.anno))")
-                    .font(.system(size: 17, weight: .bold)).foregroundStyle(Color.marrone)
-                Spacer()
-                Text("Squadra \(squadra)").font(.system(size: 12, weight: .bold)).foregroundStyle(Color.oroScuro)
-            }
+            Intestazione(titolo: "\(Turni.mesi[mese - 1]) \(String(anno))", dimensione: 16, squadra: squadra,
+                         tipo: Spostamento.mese, spost: spost, minimo: limiti.0, massimo: limiti.1)
             HStack(spacing: 0) {
                 ForEach(0..<7, id: \.self) { k in
                     Text(Turni.lettere[k])
@@ -237,7 +359,7 @@ struct VistaMese: View {
                     }
                 }
             }
-            Text(Turni.rigaOggi(t, oggi: oggi))
+            Text(spost == 0 ? Turni.rigaOggi(t, oggi: oggi) : "Tocca ↺ Oggi per tornare al mese corrente")
                 .font(.system(size: 12))
                 .foregroundStyle(Color.marrone)
                 .lineLimit(1)

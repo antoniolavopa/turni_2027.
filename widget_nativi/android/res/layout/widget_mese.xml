@@ -6,9 +6,21 @@
     android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="10dp" android:paddingBottom="10dp">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
         android:gravity="center_vertical">
-        <TextView android:id="@+id/m_titolo" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:text="Gennaio 2027" android:textSize="16sp" android:textStyle="bold" android:textColor="#4E3F31" android:maxLines="1"/>
-        <TextView android:id="@+id/m_squadra" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        <TextView android:id="@+id/m_indietro" android:layout_width="24dp" android:layout_height="24dp"
+            android:gravity="center" android:text="‹" android:textSize="18sp" android:textStyle="bold"
+            android:includeFontPadding="false" android:textColor="#4E3F31" android:background="@drawable/freccia_oro"/>
+        <TextView android:id="@+id/m_titolo" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginStart="6dp" android:layout_marginEnd="6dp" android:maxLines="1"
+            android:text="Gennaio 2027" android:textSize="16sp" android:textStyle="bold" android:textColor="#4E3F31"/>
+        <TextView android:id="@+id/m_avanti" android:layout_width="24dp" android:layout_height="24dp"
+            android:gravity="center" android:text="›" android:textSize="18sp" android:textStyle="bold"
+            android:includeFontPadding="false" android:textColor="#4E3F31" android:background="@drawable/freccia_oro"/>
+        <TextView android:id="@+id/m_oggi_btn" android:layout_width="wrap_content" android:layout_height="20dp"
+            android:layout_marginStart="6dp" android:gravity="center" android:paddingStart="7dp" android:paddingEnd="7dp"
+            android:text="↺ Oggi" android:textSize="10sp" android:textStyle="bold" android:textColor="#FBF7F1"
+            android:background="@drawable/pillola_oggi" android:visibility="gone"/>
+        <TextView android:id="@+id/m_squadra" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:gravity="end" android:maxLines="1"
             android:text="Squadra AS" android:textSize="12sp" android:textColor="#8A6A1F" android:textStyle="bold"/>
     </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"

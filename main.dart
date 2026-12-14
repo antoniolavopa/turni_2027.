@@ -105,7 +105,7 @@ class _HomePageState extends State<HomePage> {
 }
 
 void _apriPagina(BuildContext context, Widget pagina) =>
-    Navigator.of(context).push(CupertinoPageRoute(builder: (_) => pagina));
+    Navigator.of(context).push(RottaTortora(builder: (_) => pagina));
 
 class _BarraInBasso extends StatelessWidget {
   final int scelta;
@@ -597,7 +597,7 @@ class SceltaSquadraPage extends StatelessWidget {
                 child: InkWell(
                   borderRadius: BorderRadius.circular(14),
                   onTap: () => Navigator.of(context).push(
-                    CupertinoPageRoute(builder: (_) => CalendarioPage(squadra: s)),
+                    RottaTortora(builder: (_) => CalendarioPage(squadra: s)),
                   ),
                   child: Center(
                     child: Text(s,
@@ -881,7 +881,7 @@ class _CalendarioPageState extends State<CalendarioPage> {
                                 color: _testo, size: 24),
                           ),
                           IconButton(
-                            onPressed: () => Navigator.of(context).push(CupertinoPageRoute(
+                            onPressed: () => Navigator.of(context).push(RottaTortora(
                                 builder: (_) =>
                                     TrovaGiornoPage(squadraIniziale: squadra))),
                             icon: Icon(CupertinoIcons.search,

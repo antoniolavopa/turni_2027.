@@ -569,7 +569,7 @@ class OreFeriePage extends StatelessWidget {
             icona: CupertinoIcons.doc_text_search,
             principale: true,
             onTap: () => Navigator.of(context)
-                .push(CupertinoPageRoute(builder: (_) => const BustaPagaPage())),
+                .push(RottaTortora(builder: (_) => const BustaPagaPage())),
           ),
         ],
       ),

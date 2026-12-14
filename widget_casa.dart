@@ -147,8 +147,8 @@ class WidgetPage extends StatelessWidget {
               _scheda(
                 icona: CupertinoIcons.calendar,
                 titolo: 'Calendario – settimana',
-                testo: 'Da lunedì a domenica con il turno di ogni giorno, oggi evidenziato '
-                    'e a che punto sei (es. "Mattina 3/4"). Misura media.',
+                testo: 'Da lunedì a domenica con il nome del turno di ogni giorno e oggi '
+                    'evidenziato. Le frecce ‹ › cambiano settimana. Misura media.',
                 bottone: pin ? 'Aggiungi alla schermata Home' : null,
                 onTap: () => WidgetCasa.aggiungi(WidgetCasa.androidSettimana),
               ),
@@ -156,7 +156,7 @@ class WidgetPage extends StatelessWidget {
                 icona: CupertinoIcons.calendar_today,
                 titolo: 'Calendario – mese',
                 testo: 'Tutto il mese con il nome del turno sotto ogni giorno '
-                    '(Mattina, Pomeriggio, Notte, Riposo…). Misura grande.',
+                    '(Mattina, Pomeriggio, Notte, Riposo…). Le frecce ‹ › cambiano mese. Misura grande.',
                 bottone: pin ? 'Aggiungi alla schermata Home' : null,
                 onTap: () => WidgetCasa.aggiungi(WidgetCasa.androidMese),
               ),

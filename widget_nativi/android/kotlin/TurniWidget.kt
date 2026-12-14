@@ -12,6 +12,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Build
+import android.view.View
 import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import java.util.Calendar
@@ -216,6 +217,66 @@ internal object TurniWidget {
         return c.timeInMillis
     }
 
-    @Suppress("unused")
-    fun vista(context: Context, layout: Int) = RemoteViews(context.packageName, layout)
+
+    // ---- Frecce ‹ › : spostamento di settimane / mesi rispetto a oggi ----
+    const val AZIONE_SPOSTA = "turni2027.widget.SPOSTA"
+    const val SETTIMANA = "settimana"
+    const val MESE = "mese"
+    private const val PREF_SPOST = "turni_widget_spostamenti"
+
+    /** Spostamento salvato (vale solo per oggi: a mezzanotte si torna a 0). */
+    fun spostamento(context: Context, tipo: String): Int {
+        val p = context.getSharedPreferences(PREF_SPOST, Context.MODE_PRIVATE)
+        return if (p.getLong("giorno_$tipo", -1L) == oggi()) p.getInt("spost_$tipo", 0) else 0
+    }
+
+    fun lunediRiferimento(): Long {
+        val rif = riferimento()
+        return rif - giornoSettimana(rif)
+    }
+
+    fun meseRiferimento(): Int = data(riferimento())[1]
+
+    /** Spostamento minimo e massimo per restare nel calendario 2027. */
+    fun limiti(tipo: String): Pair<Int, Int> {
+        return if (tipo == MESE) {
+            val m = meseRiferimento()
+            Pair(1 - m, 12 - m)
+        } else {
+            val l0 = lunediRiferimento()
+            val primoLun = PRIMO_2027 - giornoSettimana(PRIMO_2027)
+            val ultimo = PRIMO_2027 + GIORNI - 1
+            val ultimoLun = ultimo - giornoSettimana(ultimo)
+            Pair(((primoLun - l0) / 7).toInt(), ((ultimoLun - l0) / 7).toInt())
+        }
+    }
+
+    fun sposta(context: Context, tipo: String, passo: Int) {
+        val (minimo, massimo) = limiti(tipo)
+        val nuovo = if (passo == 0) 0 else (spostamento(context, tipo) + passo).coerceIn(minimo, massimo)
+        context.getSharedPreferences(PREF_SPOST, Context.MODE_PRIVATE).edit()
+            .putInt("spost_$tipo", nuovo)
+            .putLong("giorno_$tipo", oggi())
+            .apply()
+    }
+
+    private fun azione(context: Context, classe: Class<*>, passo: Int, codice: Int): PendingIntent {
+        val intent = Intent(context, classe).setAction(AZIONE_SPOSTA).putExtra("passo", passo)
+        var flags = PendingIntent.FLAG_UPDATE_CURRENT
+        if (Build.VERSION.SDK_INT >= 23) flags = flags or PendingIntent.FLAG_IMMUTABLE
+        return PendingIntent.getBroadcast(context, codice, intent, flags)
+    }
+
+    /** Collega le frecce ‹ › e "↺ Oggi". */
+    fun frecce(context: Context, v: RemoteViews, classe: Class<*>,
+               indietro: Int, avanti: Int, oggiBtn: Int,
+               spost: Int, minimo: Int, massimo: Int, codice: Int) {
+        v.setOnClickPendingIntent(indietro, azione(context, classe, -1, codice + 1))
+        v.setOnClickPendingIntent(avanti, azione(context, classe, 1, codice + 2))
+        v.setOnClickPendingIntent(oggiBtn, azione(context, classe, 0, codice + 3))
+        v.setViewVisibility(indietro, if (spost > minimo) View.VISIBLE else View.INVISIBLE)
+        v.setViewVisibility(avanti, if (spost < massimo) View.VISIBLE else View.INVISIBLE)
+        v.setViewVisibility(oggiBtn, if (spost != 0) View.VISIBLE else View.GONE)
+    }
+
 }

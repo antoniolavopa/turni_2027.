@@ -29,6 +29,10 @@ const List<Versione> storicoVersioni = [
     'Busta paga: il PDF di analisi viene salvato in Documenti anche se manca il font; se non riesce, l\'app mostra il motivo',
     'Busta paga: corretto l\'errore "The character is not supported by the font" che bloccava il PDF su iPhone',
     'iPhone: all\'apertura dell\'app i widget vengono ridisegnati, così dopo un aggiornamento non resta la versione vecchia',
+    'Passaggio tra le pagine più fluido: la pagina nuova non si sovrappone più in trasparenza a quella vecchia',
+    'Nuove mansioni: MAXX e Controllo molding',
+    'Widget calendario: frecce ‹ › per vedere le settimane e i mesi successivi, e "↺ Oggi" per tornare a oggi',
+    'Widget settimana: sotto ogni giorno il nome del turno (Mattina, Pomeriggio, Notte, Riposo…)',
   ]),
   Versione('1.10', '7 dicembre 2026', novita: [
     'Esamina busta paga crea un PDF di analisi con grafica: riepilogo, dal lordo al netto con frecce, tasse, ore e ferie, tutte le voci spiegate',
