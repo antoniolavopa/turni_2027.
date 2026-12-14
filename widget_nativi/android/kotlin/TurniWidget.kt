@@ -32,7 +32,6 @@ internal object TurniWidget {
     val MESE_N = intArrayOf(R.id.m_n0, R.id.m_n1, R.id.m_n2, R.id.m_n3, R.id.m_n4, R.id.m_n5, R.id.m_n6, R.id.m_n7, R.id.m_n8, R.id.m_n9, R.id.m_n10, R.id.m_n11, R.id.m_n12, R.id.m_n13, R.id.m_n14, R.id.m_n15, R.id.m_n16, R.id.m_n17, R.id.m_n18, R.id.m_n19, R.id.m_n20, R.id.m_n21, R.id.m_n22, R.id.m_n23, R.id.m_n24, R.id.m_n25, R.id.m_n26, R.id.m_n27, R.id.m_n28, R.id.m_n29, R.id.m_n30, R.id.m_n31, R.id.m_n32, R.id.m_n33, R.id.m_n34, R.id.m_n35, R.id.m_n36, R.id.m_n37, R.id.m_n38, R.id.m_n39, R.id.m_n40, R.id.m_n41)
     val MESE_B = intArrayOf(R.id.m_b0, R.id.m_b1, R.id.m_b2, R.id.m_b3, R.id.m_b4, R.id.m_b5, R.id.m_b6, R.id.m_b7, R.id.m_b8, R.id.m_b9, R.id.m_b10, R.id.m_b11, R.id.m_b12, R.id.m_b13, R.id.m_b14, R.id.m_b15, R.id.m_b16, R.id.m_b17, R.id.m_b18, R.id.m_b19, R.id.m_b20, R.id.m_b21, R.id.m_b22, R.id.m_b23, R.id.m_b24, R.id.m_b25, R.id.m_b26, R.id.m_b27, R.id.m_b28, R.id.m_b29, R.id.m_b30, R.id.m_b31, R.id.m_b32, R.id.m_b33, R.id.m_b34, R.id.m_b35, R.id.m_b36, R.id.m_b37, R.id.m_b38, R.id.m_b39, R.id.m_b40, R.id.m_b41)
     val MESE_R = intArrayOf(R.id.m_r0, R.id.m_r1, R.id.m_r2, R.id.m_r3, R.id.m_r4, R.id.m_r5)
-    val MESE_LEG = intArrayOf(R.id.m_leg0, R.id.m_leg1, R.id.m_leg2, R.id.m_leg3, R.id.m_leg4, R.id.m_leg5, R.id.m_leg6, R.id.m_leg7, R.id.m_leg8, R.id.m_leg9)
 
     /** Giorno come numero (giorni dal 1/1/1970), senza problemi di fuso orario. */
     fun giorno(anno: Int, mese: Int, g: Int): Long {
@@ -106,6 +105,20 @@ internal object TurniWidget {
     }
 
     fun etichetta(codice: String): String = if (codice == "ExFest") "XF" else codice
+
+    /** Nome del turno sotto le date del widget mese. */
+    fun nomeCella(codice: String): String = when (codice) {
+        "1" -> "Mattina"
+        "2" -> "Pomeriggio"
+        "3" -> "Notte"
+        "C" -> "Centrale"
+        "R", "S", "D" -> "Riposo"
+        "F" -> "Fermata"
+        "FES" -> "Festivo"
+        "RO" -> "Rid. or."
+        "ExFest" -> "Ex fest."
+        else -> codice
+    }
 
     val ordineLegenda = listOf("1", "2", "3", "C", "R", "S", "D", "RO", "F", "FES", "ExFest")
 

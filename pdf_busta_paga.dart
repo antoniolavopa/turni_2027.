@@ -105,9 +105,46 @@ class _Disegno {
     g.drawPath(p, brush: brush, pen: pen);
   }
 
+  /// Toglie i caratteri che il font non sa disegnare (es. simboli strani
+  /// letti dalla busta paga, come "⇲"), altrimenti il PDF non si crea.
+  String pulisci(String s) {
+    final standard = fontR.isEmpty; // font di riserva (Helvetica): set più piccolo
+    final b = StringBuffer();
+    for (final r in s.runes) {
+      if (r == 0x09 || r == 0x0A || r == 0x0D) {
+        b.write(' ');
+      } else if (r < 0x20 || (r >= 0x7F && r < 0xA0)) {
+        continue; // caratteri di controllo
+      } else if (r < 0x0250) {
+        b.writeCharCode(r); // lettere latine e accentate
+      } else if (r == 0x2212) {
+        b.write('-'); // segno meno
+      } else if (_simboliSicuri.contains(r)) {
+        if (standard && r == 0x2714) {
+          b.write('v');
+        } else if (standard && r == 0x2192) {
+          b.write('>');
+        } else {
+          b.writeCharCode(r);
+        }
+      } else if (!standard && _frecceDejaVu.contains(r)) {
+        b.writeCharCode(r);
+      }
+      // tutti gli altri caratteri vengono saltati
+    }
+    return b.toString();
+  }
+
+  static const _simboliSicuri = {
+    0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2026, 0x2039, 0x203A,
+    0x20AC, 0x2192, 0x2714,
+  };
+  static const _frecceDejaVu = {0x2190, 0x2191, 0x2192, 0x2193, 0x2194};
+
   /// Testo con la linea di base a [y] (come nell'anteprima).
   void testo(double x, double y, String s,
       {double size = 10, bool bold = false, PdfColor? col, String align = 'l'}) {
+    s = pulisci(s);
     final font = f(size, bold: bold);
     final larg = font.measureString(s).width;
     final top = y - size * 0.93;
@@ -120,7 +157,7 @@ class _Disegno {
   }
 
   double larghezza(String s, double size, {bool bold = false}) =>
-      f(size, bold: bold).measureString(s).width;
+      f(size, bold: bold).measureString(pulisci(s)).width;
 
   List<String> aCapo(String s, double size, double maxW) {
     final righe = <String>[];

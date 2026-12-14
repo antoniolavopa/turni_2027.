@@ -32,7 +32,17 @@ class WidgetCasa {
 
   /// Aggiorna i dati dei widget (squadra, turni, timer mensa).
   static Future<void> aggiorna() async {
-    if (!_android) return; // su iPhone il widget ha già i dati al suo interno
+    if (_ios) {
+      // Su iPhone il widget ha già i dati al suo interno: chiediamo solo a iOS
+      // di ridisegnarlo, così dopo un aggiornamento dell'app non resta la
+      // versione vecchia del widget.
+      try {
+        await HomeWidget.updateWidget(iOSName: 'CalendarioTurni');
+        await HomeWidget.updateWidget(iOSName: 'MensaTimer');
+      } catch (_) {}
+      return;
+    }
+    if (!_android) return;
     try {
       final imp = Impostazioni.istanza;
       final squadra = imp.squadraProfilo;

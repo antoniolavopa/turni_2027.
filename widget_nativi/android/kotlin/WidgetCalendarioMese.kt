@@ -28,13 +28,6 @@ class WidgetCalendarioMese : HomeWidgetProvider() {
         val scarto = TurniWidget.giornoSettimana(primo)
         val righe = (scarto + giorniMese + 6) / 7
 
-        // Codici presenti nel mese, per la legenda.
-        val presenti = HashSet<String>()
-        if (ok) for (g in 0 until giorniMese) {
-            val i = TurniWidget.indice(primo + g)
-            if (i >= 0) presenti.add(t[i])
-        }
-        val legenda = TurniWidget.ordineLegenda.filter { it in presenti }
 
         for (id in appWidgetIds) {
             val v = RemoteViews(context.packageName, R.layout.widget_mese)
@@ -63,21 +56,13 @@ class WidgetCalendarioMese : HomeWidgetProvider() {
                 })
                 val i = TurniWidget.indice(e)
                 if (ok && i >= 0) {
+                    val c = t[i]
                     v.setViewVisibility(TurniWidget.MESE_B[k], View.VISIBLE)
-                    v.setInt(TurniWidget.MESE_B[k], "setBackgroundResource", TurniWidget.sfondo(t[i]))
+                    v.setTextViewText(TurniWidget.MESE_B[k], TurniWidget.nomeCella(c))
+                    v.setTextColor(TurniWidget.MESE_B[k], TurniWidget.coloreTesto(c))
+                    v.setInt(TurniWidget.MESE_B[k], "setBackgroundResource", TurniWidget.sfondo(c))
                 } else {
                     v.setViewVisibility(TurniWidget.MESE_B[k], View.INVISIBLE)
-                }
-            }
-            for (k in 0 until 10) {
-                if (k < legenda.size) {
-                    val c = legenda[k]
-                    v.setViewVisibility(TurniWidget.MESE_LEG[k], View.VISIBLE)
-                    v.setTextViewText(TurniWidget.MESE_LEG[k], "${TurniWidget.etichetta(c)} ${TurniWidget.nomeBreve(c)}")
-                    v.setTextColor(TurniWidget.MESE_LEG[k], TurniWidget.coloreTesto(c))
-                    v.setInt(TurniWidget.MESE_LEG[k], "setBackgroundResource", TurniWidget.sfondo(c))
-                } else {
-                    v.setViewVisibility(TurniWidget.MESE_LEG[k], View.INVISIBLE)
                 }
             }
             v.setTextViewText(R.id.m_oggi, TurniWidget.rigaOggi(t))

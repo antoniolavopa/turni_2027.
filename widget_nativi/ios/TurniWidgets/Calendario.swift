@@ -189,8 +189,6 @@ struct VistaMese: View {
         let scarto = Turni.giornoSettimana(primo)
         let righe = (scarto + giorniMese + 6) / 7
         let ok = t.count >= Turni.giorni
-        let presenti = Set(ok ? (0..<giorniMese).map { t[primo + $0] } : [])
-        let legenda = Turni.ordineLegenda.filter { presenti.contains($0) }
 
         VStack(spacing: 4) {
             HStack {
@@ -214,15 +212,24 @@ struct VistaMese: View {
                             let g = r * 7 + c - scarto
                             VStack(spacing: 2) {
                                 if g >= 0 && g < giorniMese {
-                                    NumeroGiorno(numero: g + 1, eOggi: primo + g == oggi, domenica: c == 6, lato: 22)
-                                    RoundedRectangle(cornerRadius: 3)
-                                        .fill(ok ? Turni.sfondo(t[primo + g]) : Color.clear)
-                                        .overlay(RoundedRectangle(cornerRadius: 3)
-                                            .stroke(ok ? Turni.testo(t[primo + g]).opacity(0.4) : Color.clear, lineWidth: 1))
-                                        .frame(height: 6)
-                                        .padding(.horizontal, 4)
+                                    NumeroGiorno(numero: g + 1, eOggi: primo + g == oggi, domenica: c == 6, lato: 20)
+                                    if ok {
+                                        let codice = t[primo + g]
+                                        Text(Turni.nomeCella(codice))
+                                            .font(.system(size: 8, weight: .heavy))
+                                            .foregroundStyle(Turni.testo(codice))
+                                            .lineLimit(1)
+                                            .minimumScaleFactor(0.6)
+                                            .frame(maxWidth: .infinity, minHeight: 15, maxHeight: 15)
+                                            .background(RoundedRectangle(cornerRadius: 5).fill(Turni.sfondo(codice)))
+                                            .overlay(RoundedRectangle(cornerRadius: 5)
+                                                .stroke(Turni.testo(codice).opacity(0.35), lineWidth: 1))
+                                            .padding(.horizontal, 1.5)
+                                    } else {
+                                        Color.clear.frame(height: 15)
+                                    }
                                 } else {
-                                    Color.clear.frame(height: 30)
+                                    Color.clear.frame(height: 37)
                                 }
                             }
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -235,25 +242,6 @@ struct VistaMese: View {
                 .foregroundStyle(Color.marrone)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-            // Legenda: solo i turni presenti nel mese.
-            let righeLeg = stride(from: 0, to: legenda.count, by: 5).map { Array(legenda[$0..<min($0 + 5, legenda.count)]) }
-            ForEach(0..<righeLeg.count, id: \.self) { r in
-                HStack(spacing: 4) {
-                    ForEach(righeLeg[r], id: \.self) { c in
-                        Text("\(Turni.etichetta(c)) \(Turni.nomeBreve(c))")
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(Turni.testo(c))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                            .padding(.horizontal, 4)
-                            .frame(maxWidth: .infinity, minHeight: 16)
-                            .background(RoundedRectangle(cornerRadius: 6).fill(Turni.sfondo(c)))
-                    }
-                    ForEach(0..<(5 - righeLeg[r].count), id: \.self) { _ in
-                        Color.clear.frame(maxWidth: .infinity, minHeight: 16)
-                    }
-                }
-            }
         }
     }
 }

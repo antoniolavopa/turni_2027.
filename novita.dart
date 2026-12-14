@@ -27,6 +27,8 @@ const List<Versione> storicoVersioni = [
     'Profilo al primo accesso non più obbligatorio: puoi scegliere solo la squadra, solo la mansione o saltare',
     'Home: tolto il riquadro "Oggi", restano il conto per Natale e "Visualizza calendario"',
     'Busta paga: il PDF di analisi viene salvato in Documenti anche se manca il font; se non riesce, l\'app mostra il motivo',
+    'Busta paga: corretto l\'errore "The character is not supported by the font" che bloccava il PDF su iPhone',
+    'iPhone: all\'apertura dell\'app i widget vengono ridisegnati, così dopo un aggiornamento non resta la versione vecchia',
   ]),
   Versione('1.10', '7 dicembre 2026', novita: [
     'Esamina busta paga crea un PDF di analisi con grafica: riepilogo, dal lordo al netto con frecce, tasse, ore e ferie, tutte le voci spiegate',

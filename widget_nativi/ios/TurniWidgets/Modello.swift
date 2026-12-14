@@ -80,6 +80,22 @@ enum Turni {
 
     static func etichetta(_ c: String) -> String { c == "ExFest" ? "XF" : c }
 
+    /// Nome del turno sotto le date del widget mese.
+    static func nomeCella(_ c: String) -> String {
+        switch c {
+        case "1": return "Mattina"
+        case "2": return "Pomeriggio"
+        case "3": return "Notte"
+        case "C": return "Centrale"
+        case "R", "S", "D": return "Riposo"
+        case "F": return "Fermata"
+        case "FES": return "Festivo"
+        case "RO": return "Rid. or."
+        case "ExFest": return "Ex fest."
+        default: return c
+        }
+    }
+
     static let ordineLegenda = ["1", "2", "3", "C", "R", "S", "D", "RO", "F", "FES", "ExFest"]
 
     static func nomeBreve(_ c: String) -> String {
